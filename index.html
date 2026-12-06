@@ -244,7 +244,6 @@ footer .label{color:#e6cf9c}
   <div class="signoff">
     <p class="label">With best wishes</p>
     <p class="note" id="rsvpWho" style="font-size:22px"></p>
-    <p class="note" id="rsvpHome" style="font-size:20px"></p>
   </div>
 </div></section>
 
@@ -269,7 +268,7 @@ const W = {
   whatsapp: "919755712786",                       // digits only, with country code (from the envelope: Mob. 9755712786)
   short: "Sidra & Fahad",
   home: ["M. Saleem Ullah Khan & M. Ata Ullah Khan", "H. No. 2, Feeroz Khailan Lane, Budhwara, Bhopal"], tel: "9755712786",
-  rsvp: ["Fazal Mohd. Khan", "Mohammad Yunus Khan", "Ibrahim Saleem"],
+  rsvp: ["Fazal Mohd Khan", "Mohammad Yunus Khan", "Ibrahim Saleem"],
   events: [  // [time, title, detail, place, address for the map]
     ["3:00 PM", "Nikah", "Friday, 1 January 2027", "Taj-Ul-Masajid", "Taj-Ul-Masajid, Bhopal"],
     ["8:00 PM", "Reception & Dinner", "8:00 PM onwards", "Gulmohar Garden, Airport Road", "Gulmohar Garden, Airport Road, Bhopal"]
@@ -285,7 +284,6 @@ const f=(o)=>new Intl.DateTimeFormat("en-US",o).format(D);
 $("wd").textContent=f({weekday:"long"}); $("dd").textContent=f({day:"numeric"}); $("yy").textContent=f({year:"numeric"});
 $("mmv").textContent=f({month:"long"})+" · "+W.city;
 $("evDate").textContent=f({weekday:"long",day:"numeric",month:"long",year:"numeric"});
-$("rsvpHome").replaceChildren(el("b",{textContent:W.home[0],style:"font-weight:500"}),el("br"),W.home[1],el("br"),el("a",{href:"tel:+91"+W.tel,textContent:"Mob.: "+W.tel}));
 $("rsvpWho").replaceChildren(...W.rsvp.flatMap((n,i)=>i?[el("br"),n]:[n]));
 document.title=pair+" · Wedding Invitation";
 W.events.forEach(([t,h,p,pl,q])=>{const [tm,ap]=t.split(" ");
