@@ -51,19 +51,20 @@ section{padding-block:clamp(80px,11vw,130px)}
 #gate.out{opacity:0;visibility:hidden}
 .gate-in{display:flex;flex-direction:column;align-items:center;gap:36px;padding:24px;text-align:center}
 .gate-in .label{color:#e6cf9c}
-.env{position:relative;width:min(86vw,500px);aspect-ratio:3/2;perspective:1200px;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))}
+.env{position:relative;width:min(86vw,500px);aspect-ratio:7/5;perspective:1200px;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))}
 .env>*{position:absolute}
 .env .back{inset:0;background:var(--env2);border-radius:3px}
 .env .card{left:6%;right:6%;top:7%;bottom:7%;z-index:2;background:#fffdf8;display:grid;place-content:center;gap:6px;text-align:center;padding:10px;transition:transform 1.3s cubic-bezier(.5,0,.2,1) .55s;box-shadow:0 0 0 1px rgba(176,138,74,.35) inset}
 .env .card small{font:500 11px var(--ui);letter-spacing:.35em;text-transform:uppercase;color:var(--gold)}
 .env .card b{font:400 clamp(30px,8vw,46px)/1.1 var(--script);color:var(--accent)}
 .env .front{inset:0;z-index:3;background:var(--env);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%);border-radius:3px}
-.env .face{left:0;right:0;top:71%;bottom:4%;z-index:3;display:grid;place-content:center;text-align:center;gap:4px;color:var(--green);pointer-events:none}
+.env .face{left:0;right:0;top:70%;bottom:3%;z-index:3;display:grid;place-content:center;text-align:center;gap:2px;color:var(--green);pointer-events:none}
 .face b{font:600 clamp(19px,5.6vw,32px)/1.1 var(--serif);letter-spacing:.14em;text-transform:uppercase}
+.face small{font:italic 500 12px/1.3 var(--serif);letter-spacing:.01em;color:var(--green)}
 .face em{font:400 .85em var(--script);text-transform:none;letter-spacing:0}
 .face span{font:italic 500 clamp(13px,3.3vw,18px)/1.3 var(--serif);letter-spacing:.03em}
 .env .flap{left:0;top:0;width:100%;height:56%;z-index:4;background:linear-gradient(#efe3cd,var(--env));clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .9s cubic-bezier(.5,0,.3,1),z-index 0s .45s}
-.seal{position:absolute;left:50%;top:56%;z-index:5;width:clamp(72px,19vw,96px);aspect-ratio:1;translate:-50% -50%;border:0;border-radius:50%;cursor:pointer;color:#f3d9dd;font:400 clamp(26px,7vw,36px)/1 var(--script);background:radial-gradient(circle at 35% 30%,#b4465a,var(--accent) 55%,#5a1824);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 0 4px rgba(255,255,255,.12),inset 0 0 0 8px rgba(0,0,0,.12);transition:transform .5s,opacity .5s;animation:pulse 2.6s ease-in-out infinite}
+.seal{position:absolute;left:50%;top:56%;z-index:5;width:clamp(60px,16vw,84px);aspect-ratio:1;translate:-50% -50%;border:0;border-radius:50%;cursor:pointer;color:#f3d9dd;font:400 clamp(26px,7vw,36px)/1 var(--script);background:radial-gradient(circle at 35% 30%,#b4465a,var(--accent) 55%,#5a1824);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 0 4px rgba(255,255,255,.12),inset 0 0 0 8px rgba(0,0,0,.12);transition:transform .5s,opacity .5s;animation:pulse 2.6s ease-in-out infinite}
 .seal:hover{transform:scale(1.06)}
 @keyframes pulse{50%{transform:scale(1.05)}}
 .env.open .seal{opacity:0;transform:scale(1.5) rotate(18deg);pointer-events:none;animation:none}
@@ -174,7 +175,7 @@ footer .label{color:#e6cf9c}
       <div class="back"></div>
       <div class="card"><small>Wedding invitation</small><b data-k="short"></b></div>
       <div class="front"></div>
-      <div class="face"><b>Sidra <em>weds</em> Fahad</b><span>On Friday 1st January 2027</span></div>
+      <div class="face"><b>Sidra <em>weds</em> Fahad</b><span>On Friday 1st January 2027</span><small>R.S.V.P.: M. Saleem Ullah Khan &amp; M. Ata Ullah Khan</small></div>
       <div class="flap"></div>
       <button class="seal" id="seal" type="button" aria-label="Break the seal to open the invitation"><span data-k="mono">B&amp;G</span></button>
     </div>
