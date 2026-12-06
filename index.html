@@ -319,7 +319,7 @@ function tick(){const s=Math.max(0,Math.floor((D-Date.now())/1000));
 tick();setInterval(tick,1000);
 
 /* wishes: stored in Supabase (see supabase/setup.sql). Leave url/key empty to fall back to WhatsApp. */
-const DB = { url: "", key: "", moderated: true };   // paste Project URL and the anon public key
+const DB = { url: "https://apiqtqvfziorvauizxgg.supabase.co", key: "sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX", moderated: true };   // paste Project URL and the anon public key
 const DBOK = !!(DB.url && DB.key);
 const api=(p,o={})=>fetch(DB.url+p,{...o,headers:{apikey:DB.key,...(DB.key.startsWith("eyJ")?{Authorization:"Bearer "+DB.key}:{}),...(o.headers||{})}});   // legacy anon keys are JWTs (eyJ...); new publishable keys go in apikey only
 const shrink=f=>new Promise((res,rej)=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");
