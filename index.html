@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sidra weds Fahad · Wedding Invitation · 1 January 2027</title>
-<meta name="description" content="You are warmly invited to the wedding of Sidra Saleem &amp; Syed Fahad Saeed. Friday, 1 January 2027 · Nikah at Taj-Ul-Masajid, Reception at Gulmohar Garden, Bhopal. Tap to open your invitation.">
+<meta name="description" content="You are warmly invited to the wedding of Sidra Saleem &amp; Syed Fahad Saeed. Nikah and Reception on Friday, 1 January 2027, plus the Get Together (28 Dec) and Dawat-e-Walima (5 Jan), Bhopal. Tap to open your invitation.">
 <meta name="theme-color" content="#173222">
 <meta name="referrer" content="origin">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sidra weds Fahad">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="Sidra weds Fahad · You are invited">
-<meta property="og:description" content="Friday, 1 January 2027 · Bhopal. Nikah &amp; Reception. Tap to open your invitation.">
-<meta property="og:image" content="https://ibrahimsaleem.github.io/sidra-fahad-wedding/preview-2.jpg">
+<meta property="og:description" content="Friday, 1 January 2027 · Nikah, Reception, Get Together &amp; Dawat-e-Walima · Bhopal. Tap to open your invitation.">
+<meta property="og:image" content="https://ibrahimsaleem.github.io/sidra-fahad-wedding/preview-all.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Sidra weds Fahad · You are invited">
 <meta name="twitter:description" content="Friday, 1 January 2027 · Bhopal. Tap to open your invitation.">
-<meta name="twitter:image" content="https://ibrahimsaleem.github.io/sidra-fahad-wedding/preview-2.jpg">
+<meta name="twitter:image" content="https://ibrahimsaleem.github.io/sidra-fahad-wedding/preview-all.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%238c2f3f'/%3E%3Ctext x='32' y='43' font-size='30' text-anchor='middle' fill='%23f3d9dd' font-family='Georgia,serif' font-style='italic'%3ES%26F%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Great+Vibes&family=Montserrat:wght@400;500&family=Aref+Ruqaa:wght@400;700&family=Amiri+Quran&display=swap">
@@ -352,16 +352,15 @@ const W = {
   ]
 };
 /* ======================================================================================== */
-/* link modes: root page = wedding; /get-together/, /walima/, /both/ set window.MODE (see tools/build.py) */
+/* link modes: root page shows everything; /get-together/, /walima/, /nikah/ set window.MODE (see tools/build.py) */
+const NK=["3:00 PM","Nikah","Friday, 1 January 2027","Taj-Ul-Masajid","Taj-Ul-Masajid, Bhopal"];
+const RC=["8:00 PM","Reception & Dinner","Friday, 1 January 2027","Gulmohar Garden, Airport Road","Gulmohar Garden, Airport Road, Bhopal"];
 const GT=["8:00 PM","Get Together","Monday, 28 December 2026","Grand Majestic, Abbas Nagar, Gandhi Nagar","Grand Majestic, Abbas Nagar, Gandhi Nagar, Bhopal"];
 const WA=["8:00 PM","Dawat-e-Walima","Tuesday, 5 January 2027","Four Seasons Lawn, behind Sufiya Masjid, Koh-e-Fiza","Four Seasons Lawn, Behind Sufiya Masjid, Koh-e-Fiza, Bhopal"];
-const MODE=window.MODE||"main";
-const MODES={
-  gt:{date:"2026-12-28T20:00:00+05:30",end:"2026-12-28T23:30:00+05:30",events:[GT],cal:"Get Together · Sidra & Fahad",lbl:"Get Together",face:"On Monday 28th December 2026",host:"With the blessings of Allah, you are warmly invited to the Get Together celebrating the wedding of"},
-  walima:{date:"2027-01-05T20:00:00+05:30",end:"2027-01-05T23:30:00+05:30",events:[WA],cal:"Dawat-e-Walima · Sidra & Fahad",lbl:"Dawat-e-Walima",face:"On Tuesday 5th January 2027",host:"With the blessings of Allah, you are warmly invited to the Dawat-e-Walima celebrating the wedding of"},
-  both:{date:"2026-12-28T20:00:00+05:30",end:"2026-12-28T23:30:00+05:30",events:[GT,WA],cal:"Get Together · Sidra & Fahad",lbl:"Get Together & Walima",face:"On 28th December 2026 & 5th January 2027",host:"With the blessings of Allah, you are warmly invited to the Get Together and the Dawat-e-Walima celebrating the wedding of"}
-};
-Object.assign(W,MODES[MODE]||{});
+const MODE=window.MODE||"all";
+const SETS={all:[GT,NK,RC,WA],nrg:[GT,NK,RC],nrw:[NK,RC,WA],nr:[NK,RC]};
+const RANGE={all:"28 December 2026 – 5 January 2027",nrg:"28 December 2026 – 1 January 2027",nrw:"1 – 5 January 2027"};
+W.events=SETS[MODE]||SETS.all;
 const $=id=>document.getElementById(id);
 const el=(t,p={},k=[])=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n};
 const pair=W.bride+" & "+W.groom;
@@ -373,8 +372,7 @@ $("mmv").textContent=f({month:"long"})+" · "+W.city;
 $("evDate").textContent=f({weekday:"long",day:"numeric",month:"long",year:"numeric"});
 $("rsvpWho").replaceChildren(...W.rsvp.map(n=>el("span",{textContent:n,style:"display:block;white-space:nowrap"})));
 document.title=pair+" · Wedding Invitation";
-if(MODES[MODE]){$("cardLbl").textContent=W.lbl;$("faceDate").textContent=W.face;}
-if(MODE==="both")$("evDate").textContent="28 December 2026 · 5 January 2027";
+if(RANGE[MODE])$("evDate").textContent=RANGE[MODE];
 W.events.forEach(([t,h,p,pl,q])=>{const [tm,ap]=t.split(" ");
   $("evList").append(el("div",{className:"ev"},[el("time",{},[tm,el("small",{textContent:ap||""})]),el("div",{},[el("h3",{textContent:h}),el("p",{textContent:p+" · "+pl})])]));
   $("venues").append(el("div",{className:"vn"},[el("p",{className:"label",textContent:h+" · "+t}),el("h3",{textContent:pl}),el("div",{className:"map"},[el("iframe",{title:"Map to "+pl,loading:"lazy",referrerPolicy:"origin",src:"https://www.google.com/maps?q="+encodeURIComponent(q)+"&output=embed"})]),el("a",{className:"btn",href:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q),target:"_blank",rel:"noopener",textContent:"Get directions"})]));});
@@ -387,7 +385,7 @@ W.events.forEach(([t,h,p,pl,q])=>{const [tm,ap]=t.split(" ");
 
 /* links */
 const g=s=>new Date(s).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
-$("calBtn").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(W.cal||"Wedding of "+pair)+"&dates="+g(W.date)+"/"+g(W.end)+"&location="+encodeURIComponent(W.events[0][4]);
+$("calBtn").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Wedding of "+pair)+"&dates="+g(W.date)+"/"+g(W.end)+"&location="+encodeURIComponent(NK[4]);
 
 /* countdown */
 const pad=n=>String(n).padStart(2,"0");
