@@ -136,6 +136,14 @@ legend{padding:0;margin-bottom:8px}
 .pick input:focus-visible+span{outline:2px solid var(--gold);outline-offset:3px}
 .hint{font:400 13px var(--ui);color:#7a6168}
 
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px;width:100%;max-width:900px;text-align:left}
+.wish{margin:0;background:#fff;border:1px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:14px}
+.wish img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--bg2)}
+.wish blockquote{margin:0;font-style:italic;font-size:20px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-line}
+.wish figcaption{font:500 11px/1.5 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.wish figcaption small{display:block;font:400 11px var(--ui);letter-spacing:.06em;text-transform:none;color:#7a6168}
+.signoff{margin-top:56px;padding-top:36px;border-top:1px solid var(--line);width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:10px}
+input[type=file]{display:block;margin-top:8px;font:400 14px var(--ui);max-width:100%}
 footer{background:#12261a;color:#f1dfe2;text-align:center;padding-block:90px}
 footer .script{color:#f1dfe2;font-size:clamp(46px,9vw,72px)}
 footer .label{color:#e6cf9c}
@@ -173,7 +181,7 @@ footer .label{color:#e6cf9c}
   <g fill="#e8cfd6"><circle cx="128" cy="34" r="6"/><circle cx="142" cy="48" r="5"/><circle cx="34" cy="98" r="5"/><circle cx="118" cy="92" r="7"/></g>
   <g fill="#c9b6d8"><circle cx="20" cy="84" r="3"/><circle cx="48" cy="112" r="3"/><circle cx="150" cy="80" r="3"/></g></symbol></svg>
 <nav aria-label="Sections"><ul>
-  <li><a href="#top">Home</a></li><li><a href="#events">The day</a></li><li><a href="#gallery">Moments</a></li><li><a href="#venue">Venue</a></li><li><a href="#rsvp">RSVP</a></li>
+  <li><a href="#top">Home</a></li><li><a href="#events">The day</a></li><li><a href="#gallery">Moments</a></li><li><a href="#venue">Venue</a></li><li><a href="#wishes">Wishes</a></li>
 </ul></nav>
 
 <section class="hero" id="top"><div class="wrap center">
@@ -215,23 +223,29 @@ footer .label{color:#e6cf9c}
   <div class="venues" id="venues"></div>
 </div></section>
 
-<section id="rsvp"><div class="wrap center fade">
-  <p class="label">Will you join us?</p>
-  <h2 class="h2">Kindly RSVP</h2>
-  <p class="lede">Kindly let us know you are coming, or contact:</p>
-  <p class="note" id="rsvpWho" style="font-size:22px"></p>
-  <p class="note" id="rsvpHome" style="font-size:20px"></p>
+<section id="wishes"><div class="wrap center fade">
+  <p class="label">Join us, or send your love</p>
+  <h2 class="h2">With Best Wishes</h2>
+  <p class="lede">Whether you can be there or not, leave a message for the couple. We will share it on this page, and with the bride's family.</p>
   <form id="rsvpForm">
-    <label>Your name<input type="text" id="fName" required autocomplete="name"></label>
-    <fieldset><legend>Will you attend?</legend>
-      <label class="pick"><input type="radio" name="att" value="joyfully attending" checked><span>Joyfully yes</span></label>
-      <label class="pick"><input type="radio" name="att" value="regretfully unable to attend"><span>Regretfully no</span></label>
+    <label>Your name<input type="text" id="fName" required maxlength="80" autocomplete="name"></label>
+    <fieldset><legend>Will you be able to attend?</legend>
+      <label class="pick"><input type="radio" name="att" value="yes" checked><span>Joyfully yes</span></label>
+      <label class="pick"><input type="radio" name="att" value="no"><span>Sending wishes</span></label>
     </fieldset>
-    <label>Number of guests<input type="number" id="fGuests" min="1" max="10" value="1"></label>
-    <label>A message for the couple (optional)<textarea id="fMsg" rows="3"></textarea></label>
-    <button class="btn solid" type="submit">Send via WhatsApp</button>
-    <p class="hint">Opens WhatsApp with your reply ready to send.</p>
+    <label>Your message<textarea id="fMsg" rows="4" required maxlength="600"></textarea></label>
+    <label>A photo (optional)<input type="file" id="fPhoto" accept="image/*"></label>
+    <input type="text" id="fHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+    <button class="btn solid" id="sendBtn" type="submit">Send my wishes</button>
+    <p class="hint" id="sendNote" role="status" aria-live="polite"></p>
   </form>
+  <h3 class="h2" style="font-size:clamp(38px,7vw,56px);margin-top:36px">Wishes from loved ones</h3>
+  <div class="wall" id="wall"></div>
+  <div class="signoff">
+    <p class="label">With best wishes</p>
+    <p class="note" id="rsvpWho" style="font-size:22px"></p>
+    <p class="note" id="rsvpHome" style="font-size:20px"></p>
+  </div>
 </div></section>
 
 <footer><div class="wrap center">
@@ -280,7 +294,7 @@ W.events.forEach(([t,h,p,pl,q])=>{const [tm,ap]=t.split(" ");
 
 /* personal link: .../#Aunt-Sara  or  ?to=Aunt Sara */
 (function(){let n="";try{n=decodeURIComponent(location.hash.slice(1))||new URLSearchParams(location.search).get("to")||"";}catch(e){}
-  n=n.replace(/[-_+]+/g," ").trim().slice(0,70); if(!n||["top","events","gallery","venue","rsvp"].includes(n)) return;
+  n=n.replace(/[-_+]+/g," ").trim().slice(0,70); if(!n||["top","events","gallery","venue","rsvp","wishes"].includes(n)) return;
   $("invitee").replaceChildren("Dear ",el("strong",{textContent:n,style:"display:block;font:400 38px/1.3 var(--script);color:var(--accent);margin:6px 0"})," — we would be honoured by your presence");
   $("fName").value=n;})();
 
@@ -295,18 +309,43 @@ function tick(){const s=Math.max(0,Math.floor((D-Date.now())/1000));
   $("cd-m").textContent=pad(Math.floor(s%3600/60));$("cd-s").textContent=pad(s%60);}
 tick();setInterval(tick,1000);
 
-/* RSVP → WhatsApp (no backend needed) */
-$("rsvpForm").addEventListener("submit",e=>{e.preventDefault();
-  const a=document.querySelector("input[name=att]:checked").value, m=$("fMsg").value.trim();
-  const t=`Hello! This is ${$("fName").value.trim()}, ${a} (${$("fGuests").value} guest${$("fGuests").value>1?"s":""}).`+(m?` ${m}`:"");
-  open("https://wa.me/"+W.whatsapp+"?text="+encodeURIComponent(t),"_blank","noopener");});
-
-/* envelope: tap seal → flap opens → card rises → gate fades → page reveals */
-$("seal").addEventListener("click",()=>{
-  $("env").classList.add("open"); $("gateHint").textContent="";
-  const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  setTimeout(()=>{$("gate").classList.add("out");document.body.classList.remove("locked");document.body.classList.add("reveal");scrollTo(0,0);},calm?200:2300);
-  setTimeout(()=>{$("gate").hidden=true;},calm?400:3600);
+/* wishes: stored in Supabase (see supabase/setup.sql). Leave url/key empty to fall back to WhatsApp. */
+const DB = { url: "", key: "", moderated: true };   // paste Project URL and the anon public key
+const DBOK = !!(DB.url && DB.key);
+const api=(p,o={})=>fetch(DB.url+p,{...o,headers:{apikey:DB.key,Authorization:"Bearer "+DB.key,...(o.headers||{})}});
+const shrink=f=>new Promise((res,rej)=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");
+  c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);let q=.82;
+  const go=()=>c.toBlob(b=>(b.size>480000&&q>.4)?(q-=.15,go()):res(b),"image/jpeg",q);go();};im.src=URL.createObjectURL(f);});
+async function loadWall(){
+  const w=$("wall");
+  if(!DBOK){w.replaceChildren(el("p",{className:"hint",textContent:"Wishes from family and friends will appear here."}));return;}
+  try{
+    const rows=await (await api("/rest/v1/wishes?select=name,message,attending,photo_path,created_at&order=created_at.desc&limit=100")).json();
+    if(!Array.isArray(rows)||!rows.length){w.replaceChildren(el("p",{className:"hint",textContent:"Be the first to leave a wish."}));return;}
+    w.replaceChildren(...rows.map(r=>el("figure",{className:"wish"},[
+      ...(r.photo_path&&/^[0-9a-f-]{36}\.jpg$/.test(r.photo_path)?[el("img",{src:DB.url+"/storage/v1/object/public/wishes/"+r.photo_path,alt:"Photo shared by "+r.name,loading:"lazy"})]:[]),
+      el("blockquote",{textContent:r.message}),
+      el("figcaption",{},[r.name,el("small",{textContent:r.attending===true?"Will be attending":"Sending wishes"})])])));
+  }catch(e){w.replaceChildren(el("p",{className:"hint",textContent:"Wishes could not be loaded right now."}));}
+}
+loadWall();
+$("rsvpForm").addEventListener("submit",async e=>{
+  e.preventDefault(); if($("fHp").value) return;
+  const name=$("fName").value.trim(), msg=$("fMsg").value.trim(), yes=document.querySelector("input[name=att]:checked").value==="yes", note=$("sendNote"), btn=$("sendBtn");
+  if(!DBOK){ open("https://wa.me/"+W.whatsapp+"?text="+encodeURIComponent(`Hello! This is ${name}, ${yes?"joyfully attending":"sending my best wishes"}. ${msg}`),"_blank","noopener"); return; }
+  if(Date.now()-(+localStorage.wishAt||0)<60000){ note.textContent="Please wait a minute before sending another."; return; }
+  btn.disabled=true; note.textContent="Sending…";
+  try{
+    let path=null; const f=$("fPhoto").files[0];
+    if(f){ if(!/^image\//.test(f.type)) throw 0; const b=await shrink(f); path=crypto.randomUUID()+".jpg";
+      if(!(await api("/storage/v1/object/wishes/"+path,{method:"POST",headers:{"Content-Type":"image/jpeg"},body:b})).ok) throw 0; }
+    const r=await api("/rest/v1/wishes",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({name,message:msg,attending:yes,photo_path:path})});
+    if(!r.ok) throw 0;
+    localStorage.wishAt=Date.now(); e.target.reset();
+    note.textContent=DB.moderated?"Thank you! Your wishes will appear here once the family has seen them.":"Thank you! Your wishes are on the wall.";
+    if(!DB.moderated) loadWall();
+  }catch(err){ note.textContent="Sorry, that did not send. Please try again."; }
+  btn.disabled=false;
 });
 $("seal").focus({preventScroll:true});
 
