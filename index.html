@@ -353,26 +353,31 @@ const W = {
 };
 /* ======================================================================================== */
 /* link modes: root page shows everything; /get-together/, /walima/, /nikah/ set window.MODE (see tools/build.py) */
-const NK=["3:00 PM","Nikah","Friday, 1 January 2027","Taj-Ul-Masajid","Taj-Ul-Masajid, Bhopal"];
-const RC=["8:00 PM","Reception & Dinner","Friday, 1 January 2027","Gulmohar Garden, Airport Road","Gulmohar Garden, Airport Road, Bhopal"];
-const GT=["8:00 PM","Get Together","Monday, 28 December 2026","Grand Majestic, Abbas Nagar, Gandhi Nagar","Grand Majestic, Abbas Nagar, Gandhi Nagar, Bhopal"];
-const WA=["8:00 PM","Dawat-e-Walima","Tuesday, 5 January 2027","Four Seasons Lawn, behind Sufiya Masjid, Koh-e-Fiza","Four Seasons Lawn, Behind Sufiya Masjid, Koh-e-Fiza, Bhopal"];
+const NK=["3:00 PM","Nikah","Friday, 1 January 2027","Taj-Ul-Masajid","Taj-Ul-Masajid, Bhopal","2027-01-01T15:00:00+05:30"];
+const RC=["8:00 PM","Reception & Dinner","Friday, 1 January 2027","Gulmohar Garden, Airport Road","Gulmohar Garden, Airport Road, Bhopal","2027-01-01T20:00:00+05:30"];
+const GT=["8:00 PM","Get Together","Monday, 28 December 2026","Grand Majestic, Abbas Nagar, Gandhi Nagar","Grand Majestic, Abbas Nagar, Gandhi Nagar, Bhopal","2026-12-28T20:00:00+05:30"];
+const WA=["8:00 PM","Dawat-e-Walima","Tuesday, 5 January 2027","Four Seasons Lawn, behind Sufiya Masjid, Koh-e-Fiza","Four Seasons Lawn, Behind Sufiya Masjid, Koh-e-Fiza, Bhopal","2027-01-05T20:00:00+05:30"];
 const MODE=window.MODE||"all";
-const SETS={all:[GT,NK,RC,WA],nrg:[GT,NK,RC],nrw:[NK,RC,WA],nr:[NK,RC]};
-const RANGE={all:"28 December 2026 – 5 January 2027",nrg:"28 December 2026 – 1 January 2027",nrw:"1 – 5 January 2027"};
+const SETS={all:[GT,NK,RC,WA],nrg:[GT,NK,RC],nrw:[NK,RC,WA],nr:[NK,RC],g:[GT],w:[WA],gw:[GT,WA]};
 W.events=SETS[MODE]||SETS.all;
+const hasNK=W.events.includes(NK);
+if(!hasNK){W.date=W.events[0][5];W.end=new Date(new Date(W.date).getTime()+3.5*36e5).toISOString();W.host="With the blessings of Allah, you are warmly invited to celebrate the wedding of";}
 const $=id=>document.getElementById(id);
 const el=(t,p={},k=[])=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n};
 const pair=W.bride+" & "+W.groom;
 document.querySelectorAll("[data-k]").forEach(n=>{const k=n.dataset.k; n.textContent = k==="pair"?pair:W[k];});
 const D=new Date(W.date);
-const f=(o)=>new Intl.DateTimeFormat("en-US",o).format(D);
+const f=(o)=>new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Kolkata",...o}).format(D);
 $("wd").textContent=f({weekday:"long"}); $("dd").textContent=f({day:"numeric"}); $("yy").textContent=f({year:"numeric"});
 $("mmv").textContent=f({month:"long"})+" · "+W.city;
 $("evDate").textContent=f({weekday:"long",day:"numeric",month:"long",year:"numeric"});
 $("rsvpWho").replaceChildren(...W.rsvp.map(n=>el("span",{textContent:n,style:"display:block;white-space:nowrap"})));
 document.title=pair+" · Wedding Invitation";
-if(RANGE[MODE])$("evDate").textContent=RANGE[MODE];
+const ist=(d,o)=>new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",...o}).format(new Date(d));
+const ord=n=>n+((n%10==1&&n!=11)?"st":(n%10==2&&n!=12)?"nd":(n%10==3&&n!=13)?"rd":"th");
+const dl=[...new Set(W.events.map(e=>e[5].slice(0,10)))].map(d=>{const e=W.events.find(e=>e[5].startsWith(d));return{d:+d.slice(8),m:ist(e[5],{month:"long"}),ms:ist(e[5],{month:"short"}),y:ist(e[5],{year:"numeric"}),w:ist(e[5],{weekday:"long"})}});
+if(dl.length>1){const a=dl[0],b=dl[dl.length-1];$("evDate").textContent=a.m===b.m?`${a.d} – ${b.d} ${b.m} ${b.y}`:`${a.d} ${a.m} ${a.y} – ${b.d} ${b.m} ${b.y}`;}
+if(!hasNK)$("faceDate").textContent=dl.length===1?`On ${dl[0].w} ${ord(dl[0].d)} ${dl[0].m} ${dl[0].y}`:"On "+dl.map(x=>`${ord(x.d)} ${x.ms} ${x.y}`).join(" & ");
 W.events.forEach(([t,h,p,pl,q])=>{const [tm,ap]=t.split(" ");
   $("evList").append(el("div",{className:"ev"},[el("time",{},[tm,el("small",{textContent:ap||""})]),el("div",{},[el("h3",{textContent:h}),el("p",{textContent:p+" · "+pl})])]));
   $("venues").append(el("div",{className:"vn"},[el("p",{className:"label",textContent:h+" · "+t}),el("h3",{textContent:pl}),el("div",{className:"map"},[el("iframe",{title:"Map to "+pl,loading:"lazy",referrerPolicy:"origin",src:"https://www.google.com/maps?q="+encodeURIComponent(q)+"&output=embed"})]),el("a",{className:"btn",href:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q),target:"_blank",rel:"noopener",textContent:"Get directions"})]));});
@@ -385,7 +390,7 @@ W.events.forEach(([t,h,p,pl,q])=>{const [tm,ap]=t.split(" ");
 
 /* links */
 const g=s=>new Date(s).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
-$("calBtn").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Wedding of "+pair)+"&dates="+g(W.date)+"/"+g(W.end)+"&location="+encodeURIComponent(NK[4]);
+$("calBtn").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(hasNK?"Wedding of "+pair:W.events[0][1]+" · "+W.short)+"&dates="+g(W.date)+"/"+g(W.end)+"&location="+encodeURIComponent(hasNK?NK[4]:W.events[0][4]);
 
 /* countdown */
 const pad=n=>String(n).padStart(2,"0");

@@ -13,6 +13,16 @@ pages = {
  "nikah": ("nr", "preview-2.jpg", "Sidra weds Fahad · You are invited",
    "Friday, 1 January 2027 · Nikah & Reception · Bhopal. Tap to open your invitation.",
    "Wedding invitation: Sidra weds Fahad, Friday 1 January 2027, Bhopal"),
+
+ "get-together-only": ("g", "preview-g.jpg", "Sidra weds Fahad · You are invited",
+   "Get Together on Monday 28 December 2026, 8:00 PM onwards · Grand Majestic, Bhopal. Tap to open your invitation.",
+   "Get Together invitation: Monday 28 December 2026, Grand Majestic, Bhopal"),
+ "walima-only": ("w", "preview-w.jpg", "Sidra weds Fahad · You are invited",
+   "Dawat-e-Walima on Tuesday 5 January 2027, 8:00 PM onwards · Four Seasons Lawn, Bhopal. Tap to open your invitation.",
+   "Dawat-e-Walima invitation: Tuesday 5 January 2027, Four Seasons Lawn, Bhopal"),
+ "get-together-walima": ("gw", "preview-gw.jpg", "Sidra weds Fahad · You are invited",
+   "Get Together on Monday 28 December 2026 and Dawat-e-Walima on Tuesday 5 January 2027 · Bhopal. Tap to open your invitation.",
+   "Invitation to the Get Together and Dawat-e-Walima, Bhopal"),
 }
 def setmeta(h, key, val, attr="property"):
     val = val.replace("&", "&amp;")
