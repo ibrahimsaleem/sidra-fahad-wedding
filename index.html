@@ -221,9 +221,9 @@ section{scroll-margin-top:52px}
     <p class="label">You are invited</p>
     <div class="env" id="env">
       <div class="back"></div>
-      <div class="card"><span class="cbism" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span><small>Wedding invitation</small><b data-k="short"></b></div>
+      <div class="card"><span class="cbism" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span><small id="cardLbl">Wedding invitation</small><b data-k="short"></b></div>
       <div class="front"></div>
-      <div class="face"><b>Sidra <em>weds</em> Fahad</b><span>On Friday 1st January 2027</span><small class="rs">R.S.V.P.:</small><small>M. Saleem Ullah Khan &amp; M. Ata Ullah Khan</small></div>
+      <div class="face"><b>Sidra <em>weds</em> Fahad</b><span id="faceDate">On Friday 1st January 2027</span><small class="rs">R.S.V.P.:</small><small>M. Saleem Ullah Khan &amp; M. Ata Ullah Khan</small></div>
       <div class="flap"></div>
       <button class="seal" id="seal" type="button" aria-label="Break the seal to open the invitation"><span data-k="mono">B&amp;G</span></button>
     </div>
@@ -352,6 +352,16 @@ const W = {
   ]
 };
 /* ======================================================================================== */
+/* link modes: root page = wedding; /get-together/, /walima/, /both/ set window.MODE (see tools/build.py) */
+const GT=["8:00 PM","Get Together","Monday, 28 December 2026","Grand Majestic, Abbas Nagar, Gandhi Nagar","Grand Majestic, Abbas Nagar, Gandhi Nagar, Bhopal"];
+const WA=["8:00 PM","Dawat-e-Walima","Tuesday, 5 January 2027","Four Seasons Lawn, behind Sufiya Masjid, Koh-e-Fiza","Four Seasons Lawn, Behind Sufiya Masjid, Koh-e-Fiza, Bhopal"];
+const MODE=window.MODE||"main";
+const MODES={
+  gt:{date:"2026-12-28T20:00:00+05:30",end:"2026-12-28T23:30:00+05:30",events:[GT],cal:"Get Together · Sidra & Fahad",lbl:"Get Together",face:"On Monday 28th December 2026",host:"With the blessings of Allah, you are warmly invited to the Get Together celebrating the wedding of"},
+  walima:{date:"2027-01-05T20:00:00+05:30",end:"2027-01-05T23:30:00+05:30",events:[WA],cal:"Dawat-e-Walima · Sidra & Fahad",lbl:"Dawat-e-Walima",face:"On Tuesday 5th January 2027",host:"With the blessings of Allah, you are warmly invited to the Dawat-e-Walima celebrating the wedding of"},
+  both:{date:"2026-12-28T20:00:00+05:30",end:"2026-12-28T23:30:00+05:30",events:[GT,WA],cal:"Get Together · Sidra & Fahad",lbl:"Get Together & Walima",face:"On 28th December 2026 & 5th January 2027",host:"With the blessings of Allah, you are warmly invited to the Get Together and the Dawat-e-Walima celebrating the wedding of"}
+};
+Object.assign(W,MODES[MODE]||{});
 const $=id=>document.getElementById(id);
 const el=(t,p={},k=[])=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n};
 const pair=W.bride+" & "+W.groom;
@@ -363,6 +373,8 @@ $("mmv").textContent=f({month:"long"})+" · "+W.city;
 $("evDate").textContent=f({weekday:"long",day:"numeric",month:"long",year:"numeric"});
 $("rsvpWho").replaceChildren(...W.rsvp.map(n=>el("span",{textContent:n,style:"display:block;white-space:nowrap"})));
 document.title=pair+" · Wedding Invitation";
+if(MODES[MODE]){$("cardLbl").textContent=W.lbl;$("faceDate").textContent=W.face;}
+if(MODE==="both")$("evDate").textContent="28 December 2026 · 5 January 2027";
 W.events.forEach(([t,h,p,pl,q])=>{const [tm,ap]=t.split(" ");
   $("evList").append(el("div",{className:"ev"},[el("time",{},[tm,el("small",{textContent:ap||""})]),el("div",{},[el("h3",{textContent:h}),el("p",{textContent:p+" · "+pl})])]));
   $("venues").append(el("div",{className:"vn"},[el("p",{className:"label",textContent:h+" · "+t}),el("h3",{textContent:pl}),el("div",{className:"map"},[el("iframe",{title:"Map to "+pl,loading:"lazy",referrerPolicy:"origin",src:"https://www.google.com/maps?q="+encodeURIComponent(q)+"&output=embed"})]),el("a",{className:"btn",href:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q),target:"_blank",rel:"noopener",textContent:"Get directions"})]));});
@@ -375,7 +387,7 @@ W.events.forEach(([t,h,p,pl,q])=>{const [tm,ap]=t.split(" ");
 
 /* links */
 const g=s=>new Date(s).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
-$("calBtn").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Wedding of "+pair)+"&dates="+g(W.date)+"/"+g(W.end)+"&location="+encodeURIComponent(W.events[0][4]);
+$("calBtn").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(W.cal||"Wedding of "+pair)+"&dates="+g(W.date)+"/"+g(W.end)+"&location="+encodeURIComponent(W.events[0][4]);
 
 /* countdown */
 const pad=n=>String(n).padStart(2,"0");
