@@ -6,6 +6,7 @@
 <title>Sidra weds Fahad · Wedding Invitation · 1 January 2027</title>
 <meta name="description" content="You are warmly invited to the wedding of Sidra Saleem &amp; Syed Fahad Saeed. Friday, 1 January 2027 · Nikah at Taj-Ul-Masajid, Reception at Gulmohar Garden, Bhopal. Tap to open your invitation.">
 <meta name="theme-color" content="#173222">
+<meta name="referrer" content="origin">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sidra weds Fahad">
 <meta property="og:locale" content="en_IN">
@@ -364,7 +365,7 @@ $("rsvpWho").replaceChildren(...W.rsvp.map(n=>el("span",{textContent:n,style:"di
 document.title=pair+" · Wedding Invitation";
 W.events.forEach(([t,h,p,pl,q])=>{const [tm,ap]=t.split(" ");
   $("evList").append(el("div",{className:"ev"},[el("time",{},[tm,el("small",{textContent:ap||""})]),el("div",{},[el("h3",{textContent:h}),el("p",{textContent:p+" · "+pl})])]));
-  $("venues").append(el("div",{className:"vn"},[el("p",{className:"label",textContent:h+" · "+t}),el("h3",{textContent:pl}),el("div",{className:"map"},[el("iframe",{title:"Map to "+pl,loading:"lazy",referrerPolicy:"no-referrer-when-downgrade",src:"https://www.google.com/maps?q="+encodeURIComponent(q)+"&output=embed"})]),el("a",{className:"btn",href:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q),target:"_blank",rel:"noopener",textContent:"Get directions"})]));});
+  $("venues").append(el("div",{className:"vn"},[el("p",{className:"label",textContent:h+" · "+t}),el("h3",{textContent:pl}),el("div",{className:"map"},[el("iframe",{title:"Map to "+pl,loading:"lazy",referrerPolicy:"origin",src:"https://www.google.com/maps?q="+encodeURIComponent(q)+"&output=embed"})]),el("a",{className:"btn",href:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q),target:"_blank",rel:"noopener",textContent:"Get directions"})]));});
 
 /* personal link: .../#Aunt-Sara  or  ?to=Aunt Sara */
 (function(){let n="";try{n=decodeURIComponent(location.hash.slice(1))||new URLSearchParams(location.search).get("to")||"";}catch(e){}
