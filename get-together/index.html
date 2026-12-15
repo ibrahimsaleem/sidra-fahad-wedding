@@ -358,10 +358,10 @@ const NK=["3:00 PM","Nikah","Friday, 1 January 2027","Taj-Ul-Masajid","Taj-Ul-Ma
 const RC=["8:00 PM","Reception & Dinner","Friday, 1 January 2027","Gulmohar Garden, Airport Road","Gulmohar Garden, Airport Road, Bhopal","2027-01-01T20:00:00+05:30"];
 const GT=["8:00 PM","Get Together","Monday, 28 December 2026","Grand Majestic, Abbas Nagar, Gandhi Nagar","Grand Majestic, Abbas Nagar, Gandhi Nagar, Bhopal","2026-12-28T20:00:00+05:30"];
 const WA=["8:00 PM","Dawat-e-Walima","Tuesday, 5 January 2027","Four Seasons Lawn, behind Sufiya Masjid, Koh-e-Fiza","Four Seasons Lawn, Behind Sufiya Masjid, Koh-e-Fiza, Bhopal","2027-01-05T20:00:00+05:30"];
-const MH=["5:00 PM","Mehandi","Thursday, 31 December 2026","Saleha Manzil, H. No. 2, Feeroz Khailan Lane, Budhwara","Saleha Manzil, H. No. 2, Feeroz Khailan Lane, Budhwara, Bhopal","2026-12-31T17:00:00+05:30"];
+const MH=["1:00 PM","Mehendi","Thursday, 31 December 2026","Saleha Manzil, H. No. 2, Feeroz Khailan Lane, Budhwara","Saleha Manzil, H. No. 2, Feeroz Khailan Lane, Budhwara, Bhopal","2026-12-31T13:00:00+05:30"];
 const MODE=window.MODE||"all";
 const SETS={m:[MH],all:[GT,NK,RC,WA],nrg:[GT,NK,RC],nrw:[NK,RC,WA],nr:[NK,RC],g:[GT],w:[WA],gw:[GT,WA]};
-const mp=new URLSearchParams(location.search).get("m");   // ?m=1 adds the Mehandi, ?m=0 removes it from the main page
+const mp=new URLSearchParams(location.search).get("m");   // ?m=1 adds the Mehendi, ?m=0 removes it from the main page
 W.events=(SETS[MODE]||SETS.all).slice();
 if((MODE==="all"?mp!=="0":mp==="1")&&!W.events.includes(MH)) W.events.push(MH);
 W.events.sort((a,b)=>a[5]<b[5]?-1:1);
