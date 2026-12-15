@@ -51,6 +51,7 @@ button.ok{background:#1f6b3a}
       <label class="opt"><input type="checkbox" id="evN" checked><span>Nikah &amp; Reception (Barat)<small>Friday 1 January 2027</small></span></label>
       <label class="opt"><input type="checkbox" id="evW"><span>Dawat-e-Walima<small>Tuesday 5 January 2027</small></span></label>
       <label class="opt"><input type="checkbox" id="evG"><span>Get Together<small>Monday 28 December 2026</small></span></label>
+      <label class="opt"><input type="checkbox" id="evM"><span>Mehandi<small>Thursday 31 December 2026, 5 PM · Saleha Manzil</small></span></label>
     </div>
 
     <p class="l">Message language</p>
@@ -69,18 +70,21 @@ button.ok{background:#1f6b3a}
 </main>
 <script>
 const $=id=>document.getElementById(id), BASE=new URL("../",location.href).href;
-const PATH={n:"nikah/",ng:"get-together/",nw:"walima/",ngw:"",g:"get-together-only/",w:"walima-only/",gw:"get-together-walima/"};
+const PATH={m:"mehandi/",n:"nikah/",ng:"get-together/",nw:"walima/",ngw:"",g:"get-together-only/",w:"walima-only/",gw:"get-together-walima/"};
 const EV={
  g:{en:"Get Together (Mon 28 Dec)",ur:"Get Together (Peer 28 Dec)"},
+ m:{en:"Mehandi (Thu 31 Dec, 5 PM)",ur:"Mehandi (Jumerat 31 Dec, shaam 5 baje)"},
  n:{en:"Nikah & Reception (Fri 1 Jan)",ur:"Nikah aur Reception (Juma 1 Jan)"},
  w:{en:"Dawat-e-Walima (Tue 5 Jan)",ur:"Dawat-e-Walima (Mangal 5 Jan)"}};
 function make(){
-  const n=$("evN").checked,w=$("evW").checked,g=$("evG").checked,lang=document.querySelector("input[name=lang]:checked").value;
+  const n=$("evN").checked,w=$("evW").checked,g=$("evG").checked,m=$("evM").checked,lang=document.querySelector("input[name=lang]:checked").value;
   const name=$("name").value.trim().replace(/\s+/g," ");
-  const ok=n||w||g; $("err").textContent=ok?"":"Tick at least one event."; $("out").style.display=ok?"":"none"; if(!ok)return;
+  const ok=n||w||g||m; $("err").textContent=ok?"":"Tick at least one event."; $("out").style.display=ok?"":"none"; if(!ok)return;
   const key=(n?"n":"")+(g?"g":"")+(w?"w":"");
-  const link=BASE+PATH[key]+(name?"?to="+encodeURIComponent(name).replace(/%20/g,"+"):"");
-  const list=["g","n","w"].filter(k=>({n,w,g})[k]).map(k=>EV[k][lang]).join(", ");
+  const q=[]; if(name)q.push("to="+encodeURIComponent(name).replace(/%20/g,"+"));
+  if(key==="ngw"){ if(!m)q.push("m=0"); } else if(key&&m) q.push("m=1");
+  const link=BASE+(key?PATH[key]:PATH.m)+(q.length?"?"+q.join("&"):"");
+  const list=["g","m","n","w"].filter(k=>({n,w,g,m})[k]).map(k=>EV[k][lang]).join(", ");
   const hi=name?" "+name:"";
   const msg=lang==="ur"
    ?`Assalamu Alaikum${hi}! 🤍 Sidra aur Fahad ki shaadi mein aap ko dil se dawat hai: ${list}.\nDawat-naama yahan dekhein (awaaz on kar ke 🎵):\n${link}`

@@ -14,6 +14,9 @@ pages = {
    "Friday, 1 January 2027 · Nikah & Reception · Bhopal. Tap to open your invitation.",
    "Wedding invitation: Sidra weds Fahad, Friday 1 January 2027, Bhopal"),
 
+ "mehandi": ("m", "preview-m.jpg", "Sidra weds Fahad · You are invited",
+   "Mehandi on Thursday 31 December 2026, 5:00 PM onwards · Saleha Manzil, Bhopal. Tap to open your invitation.",
+   "Mehandi invitation: Thursday 31 December 2026, Saleha Manzil, Bhopal"),
  "get-together-only": ("g", "preview-g.jpg", "Sidra weds Fahad · You are invited",
    "Get Together on Monday 28 December 2026, 8:00 PM onwards · Grand Majestic, Bhopal. Tap to open your invitation.",
    "Get Together invitation: Monday 28 December 2026, Grand Majestic, Bhopal"),

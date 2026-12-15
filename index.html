@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sidra weds Fahad · Wedding Invitation · 1 January 2027</title>
-<meta name="description" content="You are warmly invited to the wedding of Sidra Saleem &amp; Syed Fahad Saeed. Nikah and Reception on Friday, 1 January 2027, plus the Get Together (28 Dec) and Dawat-e-Walima (5 Jan), Bhopal. Tap to open your invitation.">
+<meta name="description" content="You are warmly invited to the wedding of Sidra Saleem &amp; Syed Fahad Saeed. Mehandi (31 Dec), Nikah and Reception (1 Jan), plus the Get Together (28 Dec) and Dawat-e-Walima (5 Jan), Bhopal. Tap to open your invitation.">
 <meta name="theme-color" content="#173222">
 <meta name="referrer" content="origin">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sidra weds Fahad">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="Sidra weds Fahad · You are invited">
-<meta property="og:description" content="Friday, 1 January 2027 · Nikah, Reception, Get Together &amp; Dawat-e-Walima · Bhopal. Tap to open your invitation.">
-<meta property="og:image" content="https://ibrahimsaleem.github.io/sidra-fahad-wedding/preview-all.jpg">
+<meta property="og:description" content="Mehandi, Nikah, Reception, Get Together &amp; Dawat-e-Walima · Bhopal. Tap to open your invitation.">
+<meta property="og:image" content="https://ibrahimsaleem.github.io/sidra-fahad-wedding/preview-all2.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Sidra weds Fahad · You are invited">
 <meta name="twitter:description" content="Friday, 1 January 2027 · Bhopal. Tap to open your invitation.">
-<meta name="twitter:image" content="https://ibrahimsaleem.github.io/sidra-fahad-wedding/preview-all.jpg">
+<meta name="twitter:image" content="https://ibrahimsaleem.github.io/sidra-fahad-wedding/preview-all2.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%238c2f3f'/%3E%3Ctext x='32' y='43' font-size='30' text-anchor='middle' fill='%23f3d9dd' font-family='Georgia,serif' font-style='italic'%3ES%26F%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Great+Vibes&family=Montserrat:wght@400;500&family=Aref+Ruqaa:wght@400;700&family=Amiri+Quran&display=swap">
@@ -357,9 +357,13 @@ const NK=["3:00 PM","Nikah","Friday, 1 January 2027","Taj-Ul-Masajid","Taj-Ul-Ma
 const RC=["8:00 PM","Reception & Dinner","Friday, 1 January 2027","Gulmohar Garden, Airport Road","Gulmohar Garden, Airport Road, Bhopal","2027-01-01T20:00:00+05:30"];
 const GT=["8:00 PM","Get Together","Monday, 28 December 2026","Grand Majestic, Abbas Nagar, Gandhi Nagar","Grand Majestic, Abbas Nagar, Gandhi Nagar, Bhopal","2026-12-28T20:00:00+05:30"];
 const WA=["8:00 PM","Dawat-e-Walima","Tuesday, 5 January 2027","Four Seasons Lawn, behind Sufiya Masjid, Koh-e-Fiza","Four Seasons Lawn, Behind Sufiya Masjid, Koh-e-Fiza, Bhopal","2027-01-05T20:00:00+05:30"];
+const MH=["5:00 PM","Mehandi","Thursday, 31 December 2026","Saleha Manzil, H. No. 2, Feeroz Khailan Lane, Budhwara","Saleha Manzil, H. No. 2, Feeroz Khailan Lane, Budhwara, Bhopal","2026-12-31T17:00:00+05:30"];
 const MODE=window.MODE||"all";
-const SETS={all:[GT,NK,RC,WA],nrg:[GT,NK,RC],nrw:[NK,RC,WA],nr:[NK,RC],g:[GT],w:[WA],gw:[GT,WA]};
-W.events=SETS[MODE]||SETS.all;
+const SETS={m:[MH],all:[GT,NK,RC,WA],nrg:[GT,NK,RC],nrw:[NK,RC,WA],nr:[NK,RC],g:[GT],w:[WA],gw:[GT,WA]};
+const mp=new URLSearchParams(location.search).get("m");   // ?m=1 adds the Mehandi, ?m=0 removes it from the main page
+W.events=(SETS[MODE]||SETS.all).slice();
+if((MODE==="all"?mp!=="0":mp==="1")&&!W.events.includes(MH)) W.events.push(MH);
+W.events.sort((a,b)=>a[5]<b[5]?-1:1);
 const hasNK=W.events.includes(NK);
 if(!hasNK){W.date=W.events[0][5];W.end=new Date(new Date(W.date).getTime()+3.5*36e5).toISOString();W.host="With the blessings of Allah, you are warmly invited to celebrate the wedding of";}
 const $=id=>document.getElementById(id);
