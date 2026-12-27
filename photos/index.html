@@ -67,6 +67,7 @@ small{color:rgba(246,241,231,.65)}
   </details>
   <input id="pick" type="file" accept="image/*" multiple>
   <button class="btn" id="go" type="button">Choose photos</button>
+  <p><small>Lots of photos? Choose about 50 at a time, and keep this page open with the screen on until it says they are all uploaded.</small></p>
   <div id="warn" role="alert" hidden></div>
   <div id="thanks" role="status" hidden><strong>Thank you for uploading!</strong><br>Your photos are uploaded and safe. They will appear in the family album soon. Please keep them on your phone until we confirm we have received them.</div>
   <div id="sum" role="status" aria-live="polite"></div>
@@ -148,8 +149,10 @@ $("pick").onchange=async e=>{
   const q=files.map(f=>{const li=document.createElement("li");li.innerHTML="<span></span><span>Uploading…</span>";li.firstChild.textContent=f.name;$("list").prepend(li);return[f,li]});
   let named=null;
   try{const c=await code(norm($("contact").value));if(c){let{next}=await lookup(c);named=()=>`${c}-${next++}.jpg`}}catch{}
+  let awake;try{awake=await navigator.wakeLock.request("screen")}catch{}   // a locked phone stops uploads
   const worker=async()=>{for(let t;t=q.shift();)await up(...t,named)};
   await Promise.all(Array.from({length:WORKERS},worker));
+  awake&&awake.release();
 };
 </script>
 </body>
