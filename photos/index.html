@@ -22,6 +22,8 @@ select,input[type=date]{width:100%;margin:6px 0 14px;padding:13px 14px;font:inhe
 select option{color:#173222}
 input[type=text]{width:100%;margin:6px 0 14px;padding:13px 14px;font:inherit;font-size:18px;color:var(--ivory);background:rgba(246,241,231,.08);border:1px solid rgba(200,168,90,.55)}
 .btn{display:block;width:100%;padding:16px;margin-top:10px;font:500 13px "Montserrat",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--green);background:var(--gold);border:0;cursor:pointer}
+.btn.alt{margin:-6px 0 0;padding:12px;color:var(--gold);background:transparent;border:1px solid rgba(200,168,90,.55)}
+#found:empty{display:none}
 .btn:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
 #pick{display:none}
 ul{list-style:none;padding:0;margin:18px 0 0;text-align:left;font-size:16px}
@@ -50,6 +52,10 @@ small{color:rgba(246,241,231,.65)}
   <p>Took pictures at the celebrations? Add them here, so the family can keep every moment in one place.</p>
   <label class="lab" for="who">Your name (optional)</label>
   <input id="who" type="text" maxlength="80" autocomplete="name" placeholder="e.g. Aunt Sara">
+  <label class="lab" for="contact">Phone or email (optional)</label>
+  <input id="contact" type="text" maxlength="100" autocapitalize="off" autocorrect="off" placeholder="To see your photos on any device">
+  <button class="btn alt" id="find" type="button">Show my photos</button>
+  <p id="found" role="status"></p>
   <details><summary class="lab">Add details (optional)</summary>
   <label class="lab" for="ev">Event</label>
   <select id="ev"><option value="">Not sure / skip</option><option>Mehendi</option><option>Get Together</option><option>Nikah</option><option>Reception</option><option>Walima</option><option>Bridal shower</option><option>Friends of Sidra</option><option value="__other">Other…</option></select>
@@ -66,7 +72,7 @@ small{color:rgba(246,241,231,.65)}
   <div id="sum" role="status" aria-live="polite"></div>
   <div id="help" role="alert" hidden>Something did not upload. If our photo storage is full, please send your photos to Sidra on WhatsApp or by AirDrop instead. Thank you!</div>
   <ul id="list"></ul>
-  <section id="mine" hidden><h2 class="lab">Your uploads</h2><div id="grid"></div><p><small>Saved on this phone only. Tap a photo to see it full size.</small></p></section>
+  <section id="mine" hidden><h2 class="lab">Your uploads</h2><div id="grid"></div><p><small>Tap a photo to see it full size.</small></p></section>
   <p><small>You can pick many photos at once. They are private: only the family can see them. Please keep your photos on your phone until we confirm we have received them.</small></p>
 </main>
 <script>
@@ -79,33 +85,54 @@ const jpg=async(bmp,max,q)=>{const k=Math.min(1,max/Math.max(bmp.width,bmp.heigh
   const c="OffscreenCanvas" in self?new OffscreenCanvas(w,h):Object.assign(document.createElement("canvas"),{width:w,height:h});
   c.getContext("2d").drawImage(bmp,0,0,w,h);
   return c.convertToBlob?c.convertToBlob({type:"image/jpeg",quality:q}):new Promise(r=>c.toBlob(r,"image/jpeg",q))};
-const put=(path,blob,type="image/jpeg")=>fetch(`${DB.url}/storage/v1/object/gallery/${path}`,{method:"POST",headers:{...H,"Content-Type":type},body:blob,keepalive:blob.size<60000}).then(r=>{if(!r.ok)throw 0});
+const put=(path,blob,type="image/jpeg")=>fetch(`${DB.url}/storage/v1/object/gallery/${path}`,{method:"POST",headers:{...H,"Content-Type":type},body:blob,keepalive:blob.size<60000}).then(async r=>{if(!r.ok)throw await r.text()});
 const retry=async f=>{try{return await f()}catch{await new Promise(r=>setTimeout(r,800));return f()}};
 // "Your uploads": this browser remembers its own file names, so guests need no phone number or email
 const pub=p=>`${DB.url}/storage/v1/object/public/gallery/${p}`;
 let mine=[];try{mine=JSON.parse(localStorage.getItem("mine"))||[]}catch{}
-function tile([path,th]){const a=document.createElement("a"),i=new Image();a.href=pub(path);a.target="_blank";a.rel="noopener";
-  i.loading="lazy";i.alt="Your photo";i.src=pub(th?"t_"+path:path);i.onerror=()=>{a.remove();$("mine").hidden=!$("grid").children.length};
+const shown=new Set();
+function tile([path,th]){if(shown.has(path))return;shown.add(path);const a=document.createElement("a"),i=new Image();a.href=pub(path);a.target="_blank";a.rel="noopener";
+  i.loading="lazy";i.alt="Your photo";i.src=pub(th?"t_"+path:path);i.onerror=()=>{if(i.src!==pub(path)){i.src=pub(path);return}a.remove();$("mine").hidden=!$("grid").children.length};
   a.appendChild(i);$("grid").prepend(a);$("mine").hidden=false}
 function remember(m){mine.push(m);try{localStorage.setItem("mine",JSON.stringify(mine))}catch{}tile(m)}
 mine.forEach(tile);
+// Same phone or email on any device = same photos. No database lookup: the files are named <code>-0.jpg, <code>-1.jpg, ...
+// The code is a deliberately slow hash, so a number is hard to work back out from a file name.
+// ponytail: probes names 8 at a time and stops at the first empty block; use a DB function if guests upload thousands.
+const norm=v=>{v=v.trim().toLowerCase();if(v.includes("@"))return v;const d=v.replace(/\D/g,"");return d.length>=7?d.slice(-10):""};
+const code=async v=>{if(!v)return null;const t=new TextEncoder(),k=await crypto.subtle.importKey("raw",t.encode(v),"PBKDF2",false,["deriveBits"]);
+  const b=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:t.encode("sidra-fahad"),iterations:300000},k,128);
+  return "c"+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")};
+async function lookup(c){const names=[];let next=0;
+  for(let i=0,hit=true;hit;i+=8){hit=false;
+    await Promise.all(Array.from({length:8},async(_,j)=>{const n=`${c}-${i+j}.jpg`,res=await fetch(pub(n),{method:"HEAD",cache:"no-store"});
+      if(res.ok){hit=true;names.push(n);next=Math.max(next,i+j+1)}}))}
+  return{names,next}}
+$("find").onclick=async()=>{const v=norm($("contact").value);
+  if(!v){$("found").textContent="Enter the phone number or email you used.";return}
+  $("found").textContent="Looking…";
+  try{const{names}=await lookup(await code(v));names.forEach(n=>tile([n,true]));
+    $("found").textContent=names.length?`Found ${names.length}. See "Your uploads" below.`:"Nothing found for that phone or email."}
+  catch{$("found").textContent="Could not check right now. Please try again."}};
 let done=0,failed=0,total=0;
 const sum=()=>{$("sum").textContent=`${done} of ${total} uploaded`+(failed?` · ${failed} failed`:"")+"";$("help").hidden=!failed;$("thanks").hidden=!(done&&done+failed===total)};
 // storage check: warn guests before the free storage fills up
 fetch(DB.url+"/rest/v1/rpc/storage_status",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:"{}"}).then(r=>r.json()).then(s=>{
   const f=s.used/s.limit; if(f>=.9){$("warn").hidden=false;$("warn").textContent=f>=.98?"Our photo storage is full, so uploads may fail. Please send your photos to Sidra on WhatsApp or by AirDrop instead. Thank you!":"Our photo storage is almost full. If an upload fails, please send your photos to Sidra on WhatsApp or by AirDrop."}}).catch(()=>{});
-async function up(f,row){
+async function up(f,row,named){
   try{
     let full,th,type="image/jpeg";
     try{const bmp=await createImageBitmap(f);[full,th]=await Promise.all([jpg(bmp,2000,.82),jpg(bmp,400,.7)]);bmp.close()}
     catch{full=f;th=null;type=f.type||"image/heic"}   // browser could not decode it: send the original
-    const ext=type==="image/jpeg"?"jpg":type.split("/")[1], path=crypto.randomUUID()+"."+ext;
+    const ext=type==="image/jpeg"?"jpg":type.split("/")[1];let path=crypto.randomUUID()+"."+ext;
     if(DRIVE){   // Google Drive route
       const data=await b64(full);
       await retry(async()=>{const r=await fetch(DRIVE,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type,who:$("who").value.trim(),note:[ev(),$("note").value.trim()].filter(Boolean).join(" · "),data})});if(!(await r.json()).ok)throw 0});
       done++;row.lastChild.textContent="Done";row.lastChild.className="ok";sum();return;
     }
-    await retry(()=>Promise.all([put(path,full,type),th&&put("t_"+path,th)]));
+    for(let tries=0;;tries++){if(named)path=named();   // another device may have taken a number: move to the next
+      try{await retry(()=>put(path,full,type));break}catch(e){if(!named||tries>30||!/exists|duplicate/i.test(e))throw e}}
+    th&&await retry(()=>put("t_"+path,th));
     await retry(()=>fetch(`${DB.url}/rest/v1/gallery_photos`,{method:"POST",headers:{...H,"Content-Type":"application/json"},
       body:JSON.stringify({path,uploader:$("who").value.trim()||null,note:$("note").value.trim()||null,event:ev(),taken_on:$("day").value||new Date(f.lastModified).toLocaleDateString("en-CA"),bytes:full.size})}).then(r=>{if(!r.ok)throw 0}));
     done++;row.lastChild.textContent="Done";row.lastChild.className="ok";remember([path,!!th]);
@@ -119,7 +146,9 @@ $("pick").onchange=async e=>{
   const files=[...e.target.files];e.target.value="";if(!files.length)return;
   total+=files.length;sum();$("go").textContent="Add more photos";
   const q=files.map(f=>{const li=document.createElement("li");li.innerHTML="<span></span><span>Uploading…</span>";li.firstChild.textContent=f.name;$("list").prepend(li);return[f,li]});
-  const worker=async()=>{for(let t;t=q.shift();)await up(...t)};
+  let named=null;
+  try{const c=await code(norm($("contact").value));if(c){let{next}=await lookup(c);named=()=>`${c}-${next++}.jpg`}}catch{}
+  const worker=async()=>{for(let t;t=q.shift();)await up(...t,named)};
   await Promise.all(Array.from({length:WORKERS},worker));
 };
 </script>
