@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Magazines · Sidra &amp; Fahad</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#173222">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Great+Vibes&family=Montserrat:wght@400;500&display=swap">
+<style>
+:root{--green:#173222;--gold:#e6cf9c;--ivory:#f6f1e7}
+*{box-sizing:border-box;margin:0}
+body{min-height:100svh;background:radial-gradient(120% 60% at 50% 0,#1f4d2b,#10261a 60%);color:var(--ivory);font:400 18px/1.5 "Cormorant Garamond",serif;text-align:center;padding:max(18px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom))}
+.lab{font:500 11px/1.6 "Montserrat",sans-serif;letter-spacing:.3em;text-transform:uppercase}
+h1{font:400 50px/1.15 "Great Vibes",cursive}
+a.btn,button.btn{display:inline-block;padding:11px 18px;font:500 11px "Montserrat",sans-serif;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;color:var(--gold);background:transparent;border:1px solid rgba(200,168,90,.55);cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;max-width:900px;margin:22px auto}
+.mag{position:relative;aspect-ratio:3/4;border:0;padding:0;cursor:pointer;background:#0f2217;box-shadow:0 10px 24px rgba(0,0,0,.45);color:var(--ivory)}
+.mag img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mag span{position:absolute;left:0;right:0;bottom:0;padding:34px 8px 10px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:italic 500 19px/1.2 "Cormorant Garamond",serif}
+#reader{display:none;position:fixed;inset:0;background:#0b1a11;grid-template-rows:auto minmax(0,1fr) auto;z-index:5;padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom));gap:8px}
+#reader.on{display:grid}
+#stage{display:grid;place-items:center;min-height:0;perspective:2200px;touch-action:pan-y;user-select:none}
+#book{position:relative;transition:transform .8s}
+.leaf{position:absolute;top:0;height:100%;transform-origin:left center;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.4,.1,.2,1),z-index 0s .4s;cursor:pointer}
+.leaf.turned{transform:rotateY(-180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--ivory);color:var(--green);overflow:hidden;box-shadow:0 8px 26px rgba(0,0,0,.45)}
+.back{transform:rotateY(180deg)}
+.face img{position:absolute;top:5%;left:6%;width:88%;height:85%;object-fit:contain}
+.face small{position:absolute;left:8px;right:8px;bottom:2%;font:italic 400 14px/1.3 "Cormorant Garamond",serif}
+.cover{background:var(--green);color:var(--ivory)}
+.cover img{inset:0;width:100%;height:100%;object-fit:cover}
+.cover div{position:absolute;left:0;right:0;bottom:0;padding:60px 10px 22px;background:linear-gradient(transparent,rgba(0,0,0,.88))}
+.cover h2{font:400 34px/1.2 "Great Vibes",cursive}
+.end{display:grid;place-content:center;gap:8px;background:var(--green);color:var(--gold);font:400 36px "Great Vibes",cursive}
+@media (prefers-reduced-motion:reduce){#book,.leaf{transition:none}}
+</style>
+</head>
+<body>
+<div class="lab" style="color:var(--gold)">Sidra weds Fahad</div>
+<h1>Magazines</h1>
+<a class="btn" href="./">‹ Back to the album</a>
+<p id="msg" role="status">Loading…</p>
+<div id="shelf"></div>
+<div id="reader" role="dialog" aria-modal="true" aria-label="Magazine">
+  <div class="lab" id="title"></div>
+  <div id="stage"><div id="book"></div></div>
+  <div><button class="btn" id="prev">‹ Back</button> <span id="num" class="lab" style="display:inline-block;min-width:6em"></span> <button class="btn" id="next">Turn ›</button> <button class="btn" id="close">Close</button></div>
+</div>
+<script>
+const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX"};
+// Hand-picked so no page repeats a look-alike shot (first 8 characters of each photo id, cover first).
+// Albums not listed here get up to 12 photos spread across the album.
+const PICKS={"Group photos (day)":["46ac1284","9d573470","6943f0a1"],"New uploads":["4f3c5b3d"],"Night with friends":["a342a3ab","fe85ce62","8ae1c33e"],"Photo booth":["d9324ff4","795e5f8a","98ed2614","a7726380","6b3fa95e","f3bc2f13"],"Sidra · At the backdrop":["0340aae3","941a7825","4c91023e","ad4541a9"],"Sidra · Garden portraits":["04996294","3e663861","e1136a46","073ead7e","95516814","629a2cfb","ca236453","93c1b153","f6edc6fa","c72d4bc1"],"Sidra · Night portraits":["93281102","0b889f68","61195459","8fd8bd0b","0808109c","5a18f54b","2ded6991","3dbd2dc8","bb7a4a67"],"Table & food":["4ecdea1c","cc9c1860","eb0c0f51"]};
+const $=id=>document.getElementById(id), img=f=>`${DB.url}/storage/v1/object/public/${f.startsWith("gallery/")?f:"album/"+f}`;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+function choose(name,list){
+  const picked=(PICKS[name]||[]).map(k=>list.find(p=>String(p.id).startsWith(k))).filter(Boolean);
+  if(picked.length)return picked;
+  const n=Math.min(12,list.length);return Array.from({length:n},(_,i)=>list[Math.floor(i*list.length/n)])}
+let pages=[],leaves=[],at=0,spread=false,name="";
+function photo(p){const d=el("div","face"),i=el("img");i.alt=p.caption||"";i.dataset.src=img(p.file);d.appendChild(i);
+  const t=[p.caption,p.uploader&&"Shared by "+p.uploader].filter(Boolean).join(" · ");if(t)d.appendChild(el("small",0,t));return d}
+function cover(n,p){const d=el("div","face cover"),i=el("img");i.alt="";i.dataset.src=img(p.file);const c=el("div");c.append(el("p","lab","Sidra weds Fahad"),el("h2",0,n));d.append(i,c);return d}
+function build(){
+  spread=innerWidth>innerHeight&&innerWidth>=700;
+  const s=$("stage"),h=Math.min(s.clientHeight,s.clientWidth/(spread?2:1)*4/3),w=h*3/4,b=$("book");
+  b.style.width=(spread?2*w:w)+"px";b.style.height=h+"px";b.innerHTML="";leaves=[];
+  const faces=pages.map(f=>f());
+  for(let i=0;i<faces.length;i+=spread?2:1){const l=el("div","leaf"),front=faces[i];l.style.width=w+"px";l.style.left=spread?w+"px":"0";l.appendChild(front);
+    if(spread){const back=faces[i+1]||el("div","face end");back.classList.add("back");l.appendChild(back)}
+    b.appendChild(l);leaves.push(l)}
+  turn(Math.min(at,last()))}
+const last=()=>spread?leaves.length:leaves.length-1;
+function turn(n){at=Math.max(0,Math.min(n,last()));const N=leaves.length;
+  leaves.forEach((l,i)=>{const t=i<at;l.classList.toggle("turned",t);l.style.zIndex=t?i:N-i;
+    l.style.visibility=!spread&&i<at-1?"hidden":"";
+    if(Math.abs(i-at)<=2)l.querySelectorAll("img[data-src]").forEach(m=>{m.src=m.dataset.src;delete m.dataset.src})});
+  $("book").style.transform=spread?`translateX(${at===0?"-25%":at===N?"25%":"0"})`:"";
+  $("num").textContent=at===0?"Cover":`${at} / ${last()}`;$("prev").disabled=at===0;$("next").disabled=at===last()}
+function openMag(n,list){name=n;at=0;pages=[()=>cover(n,list[0]),...(list.length>1?list.slice(1):list).map(p=>()=>photo(p)),()=>el("div","face end","With love")];
+  $("title").textContent=n;$("reader").classList.add("on");build();$("next").focus()}
+$("next").onclick=()=>turn(at+1);$("prev").onclick=()=>turn(at-1);$("close").onclick=()=>$("reader").classList.remove("on");
+let x0=null;
+$("stage").addEventListener("pointerdown",e=>x0=e.clientX);
+$("stage").addEventListener("pointerup",e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;
+  if(Math.abs(d)>40)turn(at+(d<0?1:-1));else turn(at+(e.clientX>innerWidth/2?1:-1))});
+addEventListener("keydown",e=>{if(!$("reader").classList.contains("on"))return;if(e.key==="ArrowRight")turn(at+1);if(e.key==="ArrowLeft")turn(at-1);if(e.key==="Escape")$("close").click()});
+addEventListener("resize",()=>{if($("reader").classList.contains("on"))build()});
+(async()=>{const pw=localStorage.getItem("pw");if(!pw){location.replace("./");return}
+  try{const r=await fetch(DB.url+"/rest/v1/rpc/get_album",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:JSON.stringify({p:pw})});
+    const d=r.ok?await r.json():null;if(!d){location.replace("./");return}
+    for(const n of new Set(d.map(p=>p.album))){const list=choose(n,d.filter(p=>p.album===n));
+      const b=el("button","mag"),i=el("img");i.alt="";i.loading="lazy";i.src=img(list[0].thumb);i.onerror=()=>{i.onerror=null;i.src=img(list[0].file)};
+      b.append(i,el("span",0,n));b.onclick=()=>openMag(n,list);$("shelf").appendChild(b)}
+    $("msg").textContent=d.length?"Tap a magazine, then tap or swipe to turn the pages.":"No photos yet."}
+  catch{$("msg").textContent="Could not load the magazines. Please try again."}})();
+</script>
+</body>
+</html>
