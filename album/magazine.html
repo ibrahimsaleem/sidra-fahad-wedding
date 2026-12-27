@@ -52,9 +52,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ivory);outline-offs
 </div>
 <script>
 const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX"};
-// Hand-picked so no page repeats a look-alike shot (first 8 characters of each photo id, cover first).
+// Hand-picked: faces checked for closed eyes and blur, no look-alike repeats (first 8 characters of each photo id, cover first).
 // Albums not listed here get up to 12 photos spread across the album.
-const PICKS={"Group photos (day)":["46ac1284","9d573470","6943f0a1"],"New uploads":["4f3c5b3d"],"Night with friends":["a342a3ab","fe85ce62","8ae1c33e"],"Photo booth":["d9324ff4","795e5f8a","98ed2614","a7726380","6b3fa95e","f3bc2f13"],"Sidra · At the backdrop":["0340aae3","941a7825","4c91023e","ad4541a9"],"Sidra · Garden portraits":["04996294","3e663861","e1136a46","073ead7e","95516814","629a2cfb","ca236453","93c1b153","f6edc6fa","c72d4bc1"],"Sidra · Night portraits":["93281102","0b889f68","61195459","8fd8bd0b","0808109c","5a18f54b","2ded6991","3dbd2dc8","bb7a4a67"],"Table & food":["4ecdea1c","cc9c1860","eb0c0f51"]};
+const PICKS={"Group photos (day)":["9d573470"],"New uploads":["4f3c5b3d"],"Night with friends":["a342a3ab"],"Photo booth":["0d2e571f","795e5f8a","f12384ab"],"Sidra · At the backdrop":["ad4541a9","0340aae3","941a7825"],"Sidra · Garden portraits":["04996294","2aeeff69","3e663861","073ead7e","c73aab28","37e6524d","629a2cfb","1f9b0a43","7c211158"],"Sidra · Night portraits":["93281102","16354862","61195459","78f04a7d","363b0278"],"Table & food":["4ecdea1c","cc9c1860","eb0c0f51"]};
 const $=id=>document.getElementById(id), img=f=>`${DB.url}/storage/v1/object/public/${f.startsWith("gallery/")?f:"album/"+f}`;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
 function choose(name,list){
