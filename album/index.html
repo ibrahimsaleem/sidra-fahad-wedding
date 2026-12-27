@@ -59,6 +59,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-
 #lb .stage{touch-action:pan-y}
 #tools{display:flex;gap:8px;justify-content:center;margin:0 0 16px}
 #tools .lock{text-decoration:none}
+#tools{flex-wrap:wrap}
+#side{position:fixed;inset:0;background:rgba(4,10,6,.6);z-index:10;visibility:hidden;opacity:0;transition:.25s}
+#side.on{visibility:visible;opacity:1}
+#side .panel{position:absolute;top:0;bottom:0;left:0;width:min(320px,85vw);overflow-y:auto;background:#122a1b;border-right:1px solid rgba(200,168,90,.55);padding:max(16px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));transform:translateX(-100%);transition:transform .25s}
+#side.on .panel{transform:none}
+#side h3{font:500 11px/1.6 "Montserrat",sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--gold2);margin:18px 0 6px}
+#side nav{display:block;margin:0}
+#side nav button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:6px;text-align:left;font:500 18px "Cormorant Garamond",serif;letter-spacing:0;text-transform:none;color:var(--ivory)}
+#side nav button[aria-pressed=true]{background:var(--gold);color:var(--green)}
+@media (prefers-reduced-motion:reduce){#side,#side .panel{transition:none}}
 #pickbar{position:fixed;left:0;right:0;bottom:0;display:none;gap:8px;justify-content:center;padding:10px 10px max(12px,env(safe-area-inset-bottom));background:#0b1a11;border-top:1px solid rgba(200,168,90,.55);z-index:8}
 #pickbar p{position:absolute;bottom:100%;left:0;right:0;text-align:center;font-size:15px;background:#0b1a11}
 #pickbar p:empty{display:none}
@@ -82,11 +92,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-
   <header><div class="lab">Sidra weds Fahad</div><h1>Album</h1></header>
   <div id="install" hidden></div>
   <div id="store" class="lab" style="text-align:center;margin:-6px 0 16px"></div>
-  <div id="tools"><a class="lock" href="magazine.html">📖 Magazines</a><button class="lock" id="selbtn" type="button">Select photos</button></div>
-  <nav id="tabs" aria-label="Albums"></nav>
+  <div id="tools"><button class="lock" id="menubtn" type="button" aria-haspopup="dialog">☰ Filter</button><a class="lock" href="magazine.html">📖 Magazines</a><button class="lock" id="selbtn" type="button">Select photos</button></div>
   <div id="out"></div>
   <p style="text-align:center;margin-top:30px"><button class="lock" id="lock">Lock this device</button></p>
 </main>
+<div id="side" role="dialog" aria-modal="true" aria-label="Filter photos"><div class="panel"><button class="lock" id="sidex" type="button">Close</button><nav id="tabs"></nav></div></div>
 <div id="pickbar"><p id="pickmsg" role="status"></p><button class="lock" id="pickall">Select all</button><button class="btn" id="picksave">Save</button><button class="lock" id="pickx">Cancel</button></div>
 <div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <div class="stage"><img id="big" alt=""><button class="fav" id="bigfav" aria-label="Favorite"></button></div>
@@ -113,13 +123,24 @@ async function open(pw){
 }
 async function storage(){try{const r=await fetch(DB.url+"/rest/v1/rpc/storage_status",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:"{}"});const s=await r.json();
   $("store").textContent=`Storage ${(s.used/1e6).toFixed(0)} MB of ${(s.limit/1e9).toFixed(0)} GB used · ${Math.round(s.used/s.limit*100)}%`}catch{}}
+// d = who is in the frame (s: just Sidra, f: a few people, b: big group) + d(ay)/e(vening), sorted by hand; newer uploads are untagged
+const TAGS={"9d573470":"bd","5c480d5a":"bd","9bbe4efb":"bd","67244221":"bd","6943f0a1":"bd","6a0c30bf":"bd","7777c258":"bd","e5ee90cd":"bd","46ac1284":"bd","4f3c5b3d":"sd","87cca40d":"sd","fe85ce62":"be","38538736":"be","67c18740":"be","f1207043":"be","37f5fd86":"be","b55d88d4":"be","3f3608b3":"be","40d467ca":"be","a342a3ab":"fe","8ae1c33e":"fe","ca02cdfb":"fe","1f9319e4":"fe","f2907c5f":"fe","3880b78a":"fe","795e5f8a":"fe","98ed2614":"fe","a7726380":"fe","39c02a5f":"fe","8e19cebf":"fe","c491813d":"fe","ccae02e2":"fe","d9324ff4":"fe","f12384ab":"fe","f137cae2":"fe","4ebf027c":"fe","47b2be25":"fe","3ffecdd2":"fe","6b3fa95e":"fe","d3cd9c9b":"fe","f3bc2f13":"fe","0d2e571f":"fe","0340aae3":"sd","386dac56":"sd","4a30beb7":"sd","941a7825":"sd","1125a24b":"sd","87f14f35":"sd","4c91023e":"sd","ad4541a9":"sd","3e663861":"sd","073ead7e":"sd","21d70eb2":"sd","2aeeff69":"sd","04996294":"sd","e1136a46":"sd","3d2fd4fe":"sd","c374acf1":"sd","95516814":"sd","c73aab28":"sd","c72d4bc1":"sd","f5f7573b":"sd","93c1b153":"sd","37e6524d":"sd","629a2cfb":"sd","b5063aff":"sd","35ee44a4":"sd","1f9b0a43":"sd","41d3647d":"sd","1077c4ab":"sd","7c211158":"sd","ca236453":"sd","f6edc6fa":"sd","29064726":"sd","adf1368f":"sd","08b76d7f":"se","5916a4c8":"se","0b889f68":"se","93281102":"se","fa486ab2":"se","9df97436":"se","61195459":"se","78f04a7d":"se","64ac1dac":"se","ca98bc93":"se","8fd8bd0b":"se","bf10c902":"se","b0006b81":"se","2ca6db5a":"se","62a23a7b":"se","0808109c":"se","1e5ced52":"se","5a18f54b":"se","65e99aab":"se","c893fb8a":"se","2ded6991":"se","22c37885":"se","16354862":"se","b8f67ea8":"se","0451ee25":"se","f4993378":"se","3dbd2dc8":"se","66a47d84":"se","bb7a4a67":"se","5793ae92":"se","363b0278":"se","eb0c0f51":"fe","3bf1d5d1":"sd","cc9c1860":"sd","c0c6052f":"sd","4ecdea1c":"sd","c5b2ce04":"sd"};
+const tagOf=p=>TAGS[String(p.id).slice(0,8)]||"";
+const match=(p,k)=>k==="All"||(k===FAV?favs.has(p.id):k.startsWith("who:")?tagOf(p)[0]===k[4]:k.startsWith("time:")?tagOf(p)[1]===k[5]:k.startsWith("by:")?p.uploader===k.slice(3):p.album===k);
+const NAMES={All:"All photos","who:s":"Just Sidra","who:f":"A few people","who:b":"Big groups","time:d":"Daytime","time:e":"Evening"};
+const label=k=>NAMES[k]||(k.startsWith("by:")?k.slice(3):k);
 function tabs(s){sel=s;
-  const albums=[...new Set(photos.map(p=>p.album))], names=["All",FAV,...albums], nfav=photos.filter(p=>favs.has(p.id)).length;
-  $("tabs").innerHTML="";names.forEach(n=>{const b=document.createElement("button");b.textContent=n+(n==="All"?` (${photos.length})`:n===FAV?` (${nfav})`:"");
-    b.setAttribute("aria-pressed",n===sel);b.onclick=()=>goTab(n);$("tabs").appendChild(b)});
-  const out=$("out");out.innerHTML="";view=photos.filter(p=>sel==="All"||(sel===FAV?favs.has(p.id):p.album===sel));
+  const albums=[...new Set(photos.map(p=>p.album))], people=[...new Set(photos.map(p=>p.uploader).filter(Boolean))];
+  const box=$("tabs");box.innerHTML="";
+  [["",["All",FAV]],["Who is in it",["who:s","who:f","who:b"]],["Time",["time:d","time:e"]],["Albums",albums],["Shared by",people.map(n=>"by:"+n)]].forEach(([title,keys])=>{
+    keys=keys.map(k=>[k,photos.filter(p=>match(p,k)).length]).filter(([k,n])=>n||k===FAV||k==="All");if(!keys.length)return;
+    if(title){const h=document.createElement("h3");h.textContent=title;box.appendChild(h)}
+    keys.forEach(([k,n])=>{const b=document.createElement("button"),a=document.createElement("span"),c=document.createElement("span");a.textContent=label(k);c.textContent=n;b.append(a,c);
+      b.setAttribute("aria-pressed",k===sel);b.onclick=()=>goTab(k);box.appendChild(b)})});
+  $("menubtn").textContent=`☰ ${sel==="All"?"Filter":label(sel)}`;
+  const out=$("out");out.innerHTML="";view=photos.filter(p=>match(p,sel));
   if(!view.length){out.innerHTML=`<p class="empty">${sel===FAV?"No favorites yet. Tap the heart on a photo to add it.":"No photos here yet."}</p>`;return}
-  const groups=sel==="All"?albums:[sel];
+  const groups=sel===FAV?[FAV]:albums;
   groups.forEach(g=>{const items=view.filter(p=>g===FAV||p.album===g);if(!items.length)return;
     const h=document.createElement("h2");h.textContent=`${g} · ${items.length}`;out.appendChild(h);
     const grid=document.createElement("div");grid.className="grid";
@@ -147,12 +168,17 @@ let ev;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;if(!st
 if(ios&&!standalone&&!sessionStorage.getItem("noinst")){$("install").hidden=false;$("install").innerHTML='Add this album to your Home Screen: tap <b>Share</b> <span aria-hidden="true">⬆︎</span> then <b>Add to Home Screen</b>. <button id="ix">Hide</button>';$("ix").onclick=()=>{sessionStorage.setItem("noinst","1");$("install").hidden=true}}
 $("prev").onclick=()=>show(cur-1);$("next").onclick=()=>show(cur+1);$("x").onclick=()=>history.back();
 // Back button: closes the open photo, then selection, then returns to All. It never drops you on the passcode screen.
-function goTab(n){if(n===sel)return;const inTab=history.state&&history.state.tab&&history.state.tab!=="All";
-  if(n==="All"&&inTab&&!picking){history.back();return}
-  history[inTab||picking||n==="All"?"replaceState":"pushState"]({tab:n,pick:picking?1:0},"");tabs(n)}
+const closeSide=()=>$("side").classList.remove("on");
+function goTab(n){if(n===sel){history.back();return}
+  history.replaceState({tab:n,pick:picking?1:0},"");closeSide();tabs(n);scrollTo(0,0)}   // Back now returns to the previous filter
+$("menubtn").onclick=()=>{history.pushState({tab:sel,pick:picking?1:0,menu:1},"");$("side").classList.add("on");$("sidex").focus()};
+$("sidex").onclick=()=>history.back();
+$("side").onclick=e=>{if(e.target===$("side"))history.back()};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("side").classList.contains("on"))history.back()});
 addEventListener("popstate",e=>{if(!pw0)return;const s=e.state||{},y=scrollY;
   if(s.lb){show(cur);return}
   $("lb").classList.remove("on");
+  $("side").classList.toggle("on",!!s.menu);
   if(!s.pick){picking=false;picks.clear();document.body.classList.remove("picking")}
   tabs(s.tab||"All");scrollTo(0,y)});
 // save or share several photos: the files are fetched as they are picked, so the iPhone share sheet opens on the first tap
