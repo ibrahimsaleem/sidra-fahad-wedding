@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="origin">
+<title>Share your photos · Sidra &amp; Fahad</title>
+<meta property="og:title" content="Share your photos · Sidra weds Fahad">
+<meta property="og:description" content="Took pictures at the celebrations? Upload them here so the family has them all in one place.">
+<meta property="og:image" content="https://ibrahimsaleem.github.io/sidra-fahad-wedding/preview-all3.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Great+Vibes&family=Montserrat:wght@400;500&display=swap">
+<style>
+:root{--green:#173222;--gold:#e6cf9c;--gold2:#c8a85a;--ivory:#f6f1e7}
+*{box-sizing:border-box;margin:0}
+body{min-height:100svh;background:radial-gradient(120% 80% at 50% 0,#1f4d2b,#173222 60%);color:var(--ivory);font:400 17px/1.6 "Cormorant Garamond",serif;display:grid;place-items:start center;padding:28px 16px 48px}
+main{width:100%;max-width:520px;text-align:center;border:1px solid rgba(200,168,90,.55);padding:34px 22px;background:rgba(15,34,23,.4)}
+h1{font:400 54px/1.15 "Great Vibes",cursive}
+.lab{font:500 11px/1.6 "Montserrat",sans-serif;letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
+p{margin:12px 0}
+input[type=text]{width:100%;margin:6px 0 14px;padding:13px 14px;font:inherit;font-size:18px;color:var(--ivory);background:rgba(246,241,231,.08);border:1px solid rgba(200,168,90,.55)}
+.btn{display:block;width:100%;padding:16px;margin-top:10px;font:500 13px "Montserrat",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--green);background:var(--gold);border:0;cursor:pointer}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
+#pick{display:none}
+ul{list-style:none;padding:0;margin:18px 0 0;text-align:left;font-size:16px}
+li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(200,168,90,.25)}
+li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ok{color:var(--gold)}.bad{color:#f0a0a0}
+#sum{margin-top:14px;color:var(--gold)}
+small{color:rgba(246,241,231,.65)}
+</style>
+</head>
+<body>
+<main>
+  <div class="lab">Sidra weds Fahad</div>
+  <h1>Share your photos</h1>
+  <p>Took pictures at the celebrations? Add them here, so the family can keep every moment in one place.</p>
+  <label class="lab" for="who">Your name (optional)</label>
+  <input id="who" type="text" maxlength="80" autocomplete="name" placeholder="e.g. Aunt Sara">
+  <input id="pick" type="file" accept="image/*" multiple>
+  <button class="btn" id="go" type="button">Choose photos</button>
+  <div id="sum" role="status" aria-live="polite"></div>
+  <ul id="list"></ul>
+  <p><small>You can pick many photos at once. They are private: only the family can see them.</small></p>
+</main>
+<script>
+const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX"};
+const $=id=>document.getElementById(id), H={apikey:DB.key};
+const shrink=f=>new Promise((res,rej)=>{const im=new Image();im.onerror=rej;im.onload=()=>{
+  const k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement("canvas");
+  c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+  c.toBlob(b=>b?res(b):rej(),"image/jpeg",.86);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)});
+let done=0,failed=0,total=0;
+const sum=()=>$("sum").textContent=`${done} of ${total} uploaded`+(failed?` · ${failed} failed`:"")+(done+failed===total?" · Thank you!":"");
+async function up(f,row){
+  try{
+    let blob,type;   // resize to ~2400px JPEG; if the browser can't decode it (e.g. HEIC on Chrome), send the original
+    try{blob=await shrink(f);type="image/jpeg"}catch{blob=f;type=f.type||"image/heic"}
+    const ext=type==="image/jpeg"?"jpg":type.split("/")[1], path=crypto.randomUUID()+"."+ext;
+    let r=await fetch(`${DB.url}/storage/v1/object/gallery/${path}`,{method:"POST",headers:{...H,"Content-Type":type},body:blob});
+    if(!r.ok) throw 0;
+    await fetch(`${DB.url}/rest/v1/gallery_photos`,{method:"POST",headers:{...H,"Content-Type":"application/json"},
+      body:JSON.stringify({path,uploader:$("who").value.trim()||null,bytes:blob.size})});
+    done++;row.lastChild.textContent="Done";row.lastChild.className="ok";
+  }catch{failed++;row.lastChild.textContent="Failed";row.lastChild.className="bad"}
+  sum();
+}
+$("go").onclick=()=>$("pick").click();
+$("pick").onchange=async e=>{
+  const files=[...e.target.files];e.target.value="";if(!files.length)return;
+  total+=files.length;sum();$("go").textContent="Add more photos";
+  const q=files.map(f=>{const li=document.createElement("li");li.innerHTML="<span></span><span>Uploading…</span>";li.firstChild.textContent=f.name;$("list").prepend(li);return[f,li]});
+  const worker=async()=>{for(let t;t=q.shift();)await up(...t)};
+  await Promise.all([worker(),worker(),worker()]);
+};
+</script>
+</body>
+</html>
