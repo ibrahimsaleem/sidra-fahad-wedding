@@ -82,8 +82,9 @@ function turn(n){at=Math.max(0,Math.min(n,last()));const N=leaves.length;
   $("book").style.transform=spread?`translateX(${at===0?"-25%":at===N?"25%":"0"})`:"";
   $("num").textContent=at===0?"Cover":`${at} / ${last()}`;$("prev").disabled=at===0;$("next").disabled=at===last()}
 function openMag(n,list){name=n;at=0;pages=[()=>cover(n,list[0]),...(list.length>1?list.slice(1):list).map(p=>()=>photo(p)),()=>el("div","face end","With love")];
-  $("title").textContent=n;$("reader").classList.add("on");build();$("next").focus()}
-$("next").onclick=()=>turn(at+1);$("prev").onclick=()=>turn(at-1);$("close").onclick=()=>$("reader").classList.remove("on");
+  history.pushState({mag:1},"");$("title").textContent=n;$("reader").classList.add("on");build();$("next").focus()}
+$("next").onclick=()=>turn(at+1);$("prev").onclick=()=>turn(at-1);$("close").onclick=()=>history.back();
+addEventListener("popstate",()=>$("reader").classList.remove("on"));   // phone Back closes the magazine
 let x0=null;
 $("stage").addEventListener("pointerdown",e=>x0=e.clientX);
 $("stage").addEventListener("pointerup",e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;

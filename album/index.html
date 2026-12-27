@@ -57,6 +57,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-
 #hint{text-align:center;font-size:14px;color:rgba(246,241,231,.65);min-height:1.3em}
 #lb .bar #save{background:var(--gold);color:var(--green);border-color:var(--gold)}
 #lb .stage{touch-action:pan-y}
+#tools{display:flex;gap:8px;justify-content:center;margin:0 0 16px}
+#tools .lock{text-decoration:none}
+#pickbar{position:fixed;left:0;right:0;bottom:0;display:none;gap:8px;justify-content:center;padding:10px 10px max(12px,env(safe-area-inset-bottom));background:#0b1a11;border-top:1px solid rgba(200,168,90,.55);z-index:8}
+#pickbar p{position:absolute;bottom:100%;left:0;right:0;text-align:center;font-size:15px;background:#0b1a11}
+#pickbar p:empty{display:none}
+.picking{padding-bottom:110px}.picking #pickbar{display:flex}.picking .grid .fav{display:none}.picking .grid .open{cursor:pointer}
+.grid .cell.on{outline:3px solid var(--gold);outline-offset:-3px}
+.cell.on::after{content:"\2713";position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:var(--gold);color:var(--green);display:grid;place-items:center;font:700 16px sans-serif;pointer-events:none}
+.picking .cell.on .open img{opacity:.7}
+#lb .bar #insta{color:var(--ivory)}
 .empty{text-align:center;color:rgba(246,241,231,.7);margin-top:40px}
 </style>
 </head>
@@ -72,14 +82,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-
   <header><div class="lab">Sidra weds Fahad</div><h1>Album</h1></header>
   <div id="install" hidden></div>
   <div id="store" class="lab" style="text-align:center;margin:-6px 0 16px"></div>
-  <p style="text-align:center;margin:0 0 16px"><a class="btn" href="magazine.html" style="display:inline-block;text-decoration:none">📖 Magazines</a></p>
+  <div id="tools"><a class="lock" href="magazine.html">📖 Magazines</a><button class="lock" id="selbtn" type="button">Select photos</button></div>
   <nav id="tabs" aria-label="Albums"></nav>
   <div id="out"></div>
   <p style="text-align:center;margin-top:30px"><button class="lock" id="lock">Lock this device</button></p>
 </main>
+<div id="pickbar"><p id="pickmsg" role="status"></p><button class="lock" id="pickall">Select all</button><button class="btn" id="picksave">Save</button><button class="lock" id="pickx">Cancel</button></div>
 <div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <div class="stage"><img id="big" alt=""><button class="fav" id="bigfav" aria-label="Favorite"></button></div>
   <div class="bar"><div id="cap"></div>
+    <button id="insta">Share to Instagram (Story or Post)</button>
     <div class="row"><button id="prev" aria-label="Previous photo">‹ Prev</button><button id="save">Save</button><button id="next" aria-label="Next photo">Next ›</button><button id="x" aria-label="Close">Close</button></div>
     <div id="hint">iPhone: tap Save, then Save Image (to Photos) or Instagram. Or touch and hold the photo.</div></div>
 </div>
@@ -90,6 +102,9 @@ let photos=[],view=[],cur=0,sel="All",pw0="";
 // favorites are remembered on this device only
 let favs=new Set();try{favs=new Set(JSON.parse(localStorage.getItem("favs")))}catch{}
 const FAV="\u2665 Favorites";
+let picking=false;const picks=new Set(), ready={};
+history.scrollRestoration="manual";history.replaceState({},"");
+if(localStorage.getItem("pw"))$("gate").style.display="none";   // returning visitor: no passcode screen flashing
 function toggleFav(id){favs.has(id)?favs.delete(id):favs.add(id);localStorage.setItem("favs",JSON.stringify([...favs]))}
 async function open(pw){
   const r=await fetch(DB.url+"/rest/v1/rpc/get_album",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:JSON.stringify({p:pw})});
@@ -101,7 +116,7 @@ async function storage(){try{const r=await fetch(DB.url+"/rest/v1/rpc/storage_st
 function tabs(s){sel=s;
   const albums=[...new Set(photos.map(p=>p.album))], names=["All",FAV,...albums], nfav=photos.filter(p=>favs.has(p.id)).length;
   $("tabs").innerHTML="";names.forEach(n=>{const b=document.createElement("button");b.textContent=n+(n==="All"?` (${photos.length})`:n===FAV?` (${nfav})`:"");
-    b.setAttribute("aria-pressed",n===sel);b.onclick=()=>tabs(n);$("tabs").appendChild(b)});
+    b.setAttribute("aria-pressed",n===sel);b.onclick=()=>goTab(n);$("tabs").appendChild(b)});
   const out=$("out");out.innerHTML="";view=photos.filter(p=>sel==="All"||(sel===FAV?favs.has(p.id):p.album===sel));
   if(!view.length){out.innerHTML=`<p class="empty">${sel===FAV?"No favorites yet. Tap the heart on a photo to add it.":"No photos here yet."}</p>`;return}
   const groups=sel==="All"?albums:[sel];
@@ -109,7 +124,9 @@ function tabs(s){sel=s;
     const h=document.createElement("h2");h.textContent=`${g} · ${items.length}`;out.appendChild(h);
     const grid=document.createElement("div");grid.className="grid";
     items.forEach(p=>{const c=document.createElement("div");c.className="cell";const b=document.createElement("button");b.className="open";b.setAttribute("aria-label",p.caption||"Open photo");
-      const i=new Image();i.loading="lazy";i.decoding="async";i.src=img(p.thumb);i.onerror=()=>{i.onerror=null;i.src=img(p.file)};i.alt=p.caption||"";b.appendChild(i);b.onclick=()=>show(view.indexOf(p));
+      const i=new Image();i.loading="lazy";i.decoding="async";i.src=img(p.thumb);i.onerror=()=>{i.onerror=null;i.src=img(p.file)};i.alt=p.caption||"";b.appendChild(i);c.classList.toggle("on",picks.has(p.id));
+      b.onclick=()=>{if(!picking){history.pushState({tab:sel,lb:1},"");show(view.indexOf(p));return}
+        picks.has(p.id)?picks.delete(p.id):picks.add(p.id);c.classList.toggle("on",picks.has(p.id));prepare()};
       const h=document.createElement("button");h.className="fav";h.setAttribute("aria-label","Favorite");h.setAttribute("aria-pressed",favs.has(p.id));
       h.onclick=()=>{toggleFav(p.id);const y=scrollY;tabs(sel);scrollTo(0,y)};c.append(b,h);grid.appendChild(c)});
     out.appendChild(grid)});
@@ -128,7 +145,34 @@ $("lock").onclick=()=>{localStorage.removeItem("pw");location.reload()};
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone, ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
 let ev;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;if(!standalone){$("install").hidden=false;$("install").innerHTML='Keep this album on your Home Screen: <button id="ib">Add</button>';$("ib").onclick=()=>ev.prompt()}});
 if(ios&&!standalone&&!sessionStorage.getItem("noinst")){$("install").hidden=false;$("install").innerHTML='Add this album to your Home Screen: tap <b>Share</b> <span aria-hidden="true">⬆︎</span> then <b>Add to Home Screen</b>. <button id="ix">Hide</button>';$("ix").onclick=()=>{sessionStorage.setItem("noinst","1");$("install").hidden=true}}
-$("prev").onclick=()=>show(cur-1);$("next").onclick=()=>show(cur+1);$("x").onclick=()=>{$("lb").classList.remove("on");const y=scrollY;tabs(sel);scrollTo(0,y)};
+$("prev").onclick=()=>show(cur-1);$("next").onclick=()=>show(cur+1);$("x").onclick=()=>history.back();
+// Back button: closes the open photo, then selection, then returns to All. It never drops you on the passcode screen.
+function goTab(n){if(n===sel)return;const inTab=history.state&&history.state.tab&&history.state.tab!=="All";
+  if(n==="All"&&inTab&&!picking){history.back();return}
+  history[inTab||picking||n==="All"?"replaceState":"pushState"]({tab:n,pick:picking?1:0},"");tabs(n)}
+addEventListener("popstate",e=>{if(!pw0)return;const s=e.state||{},y=scrollY;
+  if(s.lb){show(cur);return}
+  $("lb").classList.remove("on");
+  if(!s.pick){picking=false;picks.clear();document.body.classList.remove("picking")}
+  tabs(s.tab||"All");scrollTo(0,y)});
+// save or share several photos: the files are fetched as they are picked, so the iPhone share sheet opens on the first tap
+const get=p=>grab(p).then(f=>ready[p.id]=f);
+function prepare(){const list=photos.filter(p=>picks.has(p.id)),n=list.length,left=list.filter(p=>!ready[p.id]);
+  $("picksave").disabled=!n||!!left.length;$("picksave").textContent=!n?"Save":left.length?`Preparing ${n-left.length}/${n}`:`Save ${n}`;
+  $("pickmsg").textContent=n?"":"Tap photos to select them.";
+  left.forEach(p=>get(p).then(prepare).catch(()=>$("pickmsg").textContent="A photo did not load. Unselect it and try again."))}
+function download(f){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+async function send(files){
+  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return"shared"}catch(e){if(e.name==="AbortError")return"cancel"}}
+  files.forEach(download);return"downloaded"}
+$("selbtn").onclick=()=>{if(picking)return;picking=true;history.pushState({tab:sel,pick:1},"");document.body.classList.add("picking");prepare()};
+$("pickx").onclick=()=>history.back();
+$("pickall").onclick=()=>{view.forEach(p=>picks.add(p.id));const y=scrollY;tabs(sel);scrollTo(0,y);prepare()};
+$("picksave").onclick=async()=>{const how=await send(photos.filter(p=>picks.has(p.id)).map(p=>ready[p.id]));
+  if(how==="shared")history.back();else if(how==="downloaded")$("pickmsg").textContent="Downloaded to this device."};
+$("insta").onclick=async()=>{const p=view[cur];let f;try{f=await grab(p)}catch{$("hint").textContent="Could not load the photo. Please try again.";return}
+  const how=await send([f]);
+  $("hint").textContent=how==="downloaded"?"Downloaded. Open Instagram and add it to your Story or a Post.":"In the share list choose Instagram, then Story or Post."};
 $("bigfav").onclick=()=>{const id=view[cur].id;toggleFav(id);$("bigfav").setAttribute("aria-pressed",favs.has(id))};
 addEventListener("keydown",e=>{if(!$("lb").classList.contains("on"))return;if(e.key==="Escape")$("x").click();if(e.key==="ArrowLeft")$("prev").click();if(e.key==="ArrowRight")$("next").click()});
 $("f").onsubmit=async e=>{e.preventDefault();$("err").textContent="Checking…";try{if(!await open($("pw").value.trim().toLowerCase()))$("err").textContent="That passcode is not right."; else $("err").textContent=""}catch{$("err").textContent="Could not reach the album. Try again."}};
