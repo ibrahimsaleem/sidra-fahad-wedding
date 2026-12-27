@@ -37,6 +37,8 @@ small{color:rgba(246,241,231,.65)}
   <p>Took pictures at the celebrations? Add them here, so the family can keep every moment in one place.</p>
   <label class="lab" for="who">Your name (optional)</label>
   <input id="who" type="text" maxlength="80" autocomplete="name" placeholder="e.g. Aunt Sara">
+  <label class="lab" for="note">Note (optional)</label>
+  <input id="note" type="text" maxlength="300" placeholder="e.g. Nikah, with Aunt Sara and the cousins">
   <input id="pick" type="file" accept="image/*" multiple>
   <button class="btn" id="go" type="button">Choose photos</button>
   <div id="sum" role="status" aria-live="polite"></div>
@@ -65,12 +67,12 @@ async function up(f,row){
     const ext=type==="image/jpeg"?"jpg":type.split("/")[1], path=crypto.randomUUID()+"."+ext;
     if(DRIVE){   // Google Drive route
       const data=await b64(full);
-      await retry(async()=>{const r=await fetch(DRIVE,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type,who:$("who").value.trim(),data})});if(!(await r.json()).ok)throw 0});
+      await retry(async()=>{const r=await fetch(DRIVE,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type,who:$("who").value.trim(),note:$("note").value.trim(),data})});if(!(await r.json()).ok)throw 0});
       done++;row.lastChild.textContent="Done";row.lastChild.className="ok";sum();return;
     }
     await retry(()=>Promise.all([put(path,full,type),th&&put("t_"+path,th)]));
     await retry(()=>fetch(`${DB.url}/rest/v1/gallery_photos`,{method:"POST",headers:{...H,"Content-Type":"application/json"},
-      body:JSON.stringify({path,uploader:$("who").value.trim()||null,bytes:full.size})}).then(r=>{if(!r.ok)throw 0}));
+      body:JSON.stringify({path,uploader:$("who").value.trim()||null,note:$("note").value.trim()||null,bytes:full.size})}).then(r=>{if(!r.ok)throw 0}));
     done++;row.lastChild.textContent="Done";row.lastChild.className="ok";
   }catch{failed++;row.lastChild.textContent="Failed";row.lastChild.className="bad"}
   sum();

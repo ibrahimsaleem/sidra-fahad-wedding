@@ -15,3 +15,6 @@ create table if not exists gallery_photos (
 );
 alter table gallery_photos enable row level security;
 create policy "guests log gallery photos" on gallery_photos for insert to anon with check (true);
+
+-- optional note from the guest (who is in the photos, which event, ...)
+alter table gallery_photos add column if not exists note text check (note is null or char_length(note) <= 300);

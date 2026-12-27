@@ -16,7 +16,8 @@ function doPost(e) {
     if (bytes.length > 15 * 1024 * 1024) throw "size";
     const who = String(d.who || "Guest").replace(/[^\w .-]/g, "").trim().slice(0, 40) || "Guest";
     const ext = d.type.split("/")[1].replace("jpeg", "jpg");
-    folder_().createFile(Utilities.newBlob(bytes, d.type, who + "__" + Utilities.getUuid() + "." + ext));
+    const file = folder_().createFile(Utilities.newBlob(bytes, d.type, who + "__" + Utilities.getUuid() + "." + ext));
+    if (d.note) file.setDescription(String(d.note).slice(0, 300));   // the guest's note, shown in Drive details
     return ContentService.createTextOutput('{"ok":true}').setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService.createTextOutput('{"ok":false}').setMimeType(ContentService.MimeType.JSON);
