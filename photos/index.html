@@ -45,7 +45,9 @@ small{color:rgba(246,241,231,.65)}
 </main>
 <script>
 const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX"};
+const DRIVE="";   // paste the Google Apps Script web-app URL here to save photos in Google Drive instead of Supabase
 const $=id=>document.getElementById(id), H={apikey:DB.key};
+const b64=b=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result.split(",")[1]);x.readAsDataURL(b)});
 const shrink=f=>new Promise((res,rej)=>{const im=new Image();im.onerror=rej;im.onload=()=>{
   const k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement("canvas");
   c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
@@ -57,6 +59,10 @@ async function up(f,row){
     let blob,type;   // resize to ~2400px JPEG; if the browser can't decode it (e.g. HEIC on Chrome), send the original
     try{blob=await shrink(f);type="image/jpeg"}catch{blob=f;type=f.type||"image/heic"}
     const ext=type==="image/jpeg"?"jpg":type.split("/")[1], path=crypto.randomUUID()+"."+ext;
+    if(DRIVE){   // Google Drive route
+      const r=await fetch(DRIVE,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type,who:$("who").value.trim(),data:await b64(blob)})});
+      if(!(await r.json()).ok) throw 0; done++;row.lastChild.textContent="Done";row.lastChild.className="ok";sum();return;
+    }
     let r=await fetch(`${DB.url}/storage/v1/object/gallery/${path}`,{method:"POST",headers:{...H,"Content-Type":type},body:blob});
     if(!r.ok) throw 0;
     await fetch(`${DB.url}/rest/v1/gallery_photos`,{method:"POST",headers:{...H,"Content-Type":"application/json"},

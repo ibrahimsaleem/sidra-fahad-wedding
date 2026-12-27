@@ -21,6 +21,17 @@ def call(method,path,body=None,ctype=None,extra=None):
 def save(): MAN.write_text(json.dumps(man,indent=1))
 def sips(src,dst,px,q): subprocess.run(["sips","-s","format","jpeg","-s","formatOptions",str(q),"-Z",str(px),str(src),"--out",str(dst)],check=True,capture_output=True)
 def sync():
+    import glob,shutil
+    dr=glob.glob(str(H/"Library/CloudStorage/GoogleDrive-*/My Drive/Wedding Uploads"))
+    if dr:   # photos saved to Google Drive (Drive for desktop keeps this folder on the Mac)
+        new=0
+        for f in sorted(pathlib.Path(dr[0]).iterdir()):
+            if f.suffix.lower() not in(".jpg",".jpeg",".png",".webp",".heic",".heif"): continue
+            i=str(uuid.uuid5(uuid.NAMESPACE_URL,f.name))
+            if i in man: continue
+            shutil.copy(f,D/"inbox"/f.name); sips(D/"inbox"/f.name,D/"review"/(i+".jpg"),1000,70)
+            who=f.name.split("__")[0]; man[i]={"path":f.name,"uploader":None if who=="Guest" else who,"created":None,"published":False}; new+=1
+        save(); print(f"{new} new from Google Drive, {len(man)} total. Review copies: {D/'review'}"); return
     rows=json.loads(call("GET","/rest/v1/gallery_photos?select=id,path,uploader,created_at&order=created_at"))
     new=[r for r in rows if r["id"] not in man]
     for r in new:
