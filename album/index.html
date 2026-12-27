@@ -105,6 +105,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-
     <div class="row"><button id="prev" aria-label="Previous photo">‹ Prev</button><button id="save">Save</button><button id="next" aria-label="Next photo">Next ›</button><button id="x" aria-label="Close">Close</button></div>
     <div id="hint">iPhone: tap Save, then Save Image (to Photos) or Instagram. Or touch and hold the photo.</div></div>
 </div>
+<script src="scenes.js"></script>
 <script>
 const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX"};
 const $=id=>document.getElementById(id), img=f=>`${DB.url}/storage/v1/object/public/${f.startsWith("gallery/")?f:"album/"+f}`;
@@ -119,12 +120,13 @@ function toggleFav(id){favs.has(id)?favs.delete(id):favs.add(id);localStorage.se
 async function open(pw){
   const r=await fetch(DB.url+"/rest/v1/rpc/get_album",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:JSON.stringify({p:pw})});
   const d=r.ok?await r.json():null; if(!d) return false;
-  localStorage.setItem("pw",pw);pw0=pw;storage();photos=d;$("gate").style.display="none";$("app").style.display="block";tabs("All");return true;
+  localStorage.setItem("pw",pw);pw0=pw;storage();place(d);photos=d;$("gate").style.display="none";$("app").style.display="block";tabs("All");return true;
 }
 async function storage(){try{const r=await fetch(DB.url+"/rest/v1/rpc/storage_status",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:"{}"});const s=await r.json();
   $("store").textContent=`Storage ${(s.used/1e6).toFixed(0)} MB of ${(s.limit/1e9).toFixed(0)} GB used · ${Math.round(s.used/s.limit*100)}%`}catch{}}
 // d = who is in the frame (s: just Sidra, f: a few people, b: big group) + d(ay)/e(vening), sorted by hand; newer uploads are untagged
 const TAGS={"9d573470":"bd","5c480d5a":"bd","9bbe4efb":"bd","67244221":"bd","6943f0a1":"bd","6a0c30bf":"bd","7777c258":"bd","e5ee90cd":"bd","46ac1284":"bd","4f3c5b3d":"sd","87cca40d":"sd","fe85ce62":"be","38538736":"be","67c18740":"be","f1207043":"be","37f5fd86":"be","b55d88d4":"be","3f3608b3":"be","40d467ca":"be","a342a3ab":"fe","8ae1c33e":"fe","ca02cdfb":"fe","1f9319e4":"fe","f2907c5f":"fe","3880b78a":"fe","795e5f8a":"fe","98ed2614":"fe","a7726380":"fe","39c02a5f":"fe","8e19cebf":"fe","c491813d":"fe","ccae02e2":"fe","d9324ff4":"fe","f12384ab":"fe","f137cae2":"fe","4ebf027c":"fe","47b2be25":"fe","3ffecdd2":"fe","6b3fa95e":"fe","d3cd9c9b":"fe","f3bc2f13":"fe","0d2e571f":"fe","0340aae3":"sd","386dac56":"sd","4a30beb7":"sd","941a7825":"sd","1125a24b":"sd","87f14f35":"sd","4c91023e":"sd","ad4541a9":"sd","3e663861":"sd","073ead7e":"sd","21d70eb2":"sd","2aeeff69":"sd","04996294":"sd","e1136a46":"sd","3d2fd4fe":"sd","c374acf1":"sd","95516814":"sd","c73aab28":"sd","c72d4bc1":"sd","f5f7573b":"sd","93c1b153":"sd","37e6524d":"sd","629a2cfb":"sd","b5063aff":"sd","35ee44a4":"sd","1f9b0a43":"sd","41d3647d":"sd","1077c4ab":"sd","7c211158":"sd","ca236453":"sd","f6edc6fa":"sd","29064726":"sd","adf1368f":"sd","08b76d7f":"se","5916a4c8":"se","0b889f68":"se","93281102":"se","fa486ab2":"se","9df97436":"se","61195459":"se","78f04a7d":"se","64ac1dac":"se","ca98bc93":"se","8fd8bd0b":"se","bf10c902":"se","b0006b81":"se","2ca6db5a":"se","62a23a7b":"se","0808109c":"se","1e5ced52":"se","5a18f54b":"se","65e99aab":"se","c893fb8a":"se","2ded6991":"se","22c37885":"se","16354862":"se","b8f67ea8":"se","0451ee25":"se","f4993378":"se","3dbd2dc8":"se","66a47d84":"se","bb7a4a67":"se","5793ae92":"se","363b0278":"se","eb0c0f51":"fe","3bf1d5d1":"sd","cc9c1860":"sd","c0c6052f":"sd","4ecdea1c":"sd","c5b2ce04":"sd"};
+for(const s of Object.values(SCENES))s.ids.forEach(id=>TAGS[id]=s.tags);
 const tagOf=p=>TAGS[String(p.id).slice(0,8)]||"";
 const match=(p,k)=>k==="All"||(k===FAV?favs.has(p.id):k.startsWith("who:")?tagOf(p)[0]===k[4]:k.startsWith("time:")?tagOf(p)[1]===k[5]:k.startsWith("by:")?p.uploader===k.slice(3):p.album===k);
 const NAMES={All:"All photos","who:s":"Just Sidra","who:f":"A few people","who:b":"Big groups","time:d":"Daytime","time:e":"Evening"};
@@ -159,7 +161,12 @@ $("save").onclick=async()=>{const p=view[cur];let f;try{f=await grab(p)}catch{$(
   const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();$("hint").textContent="Downloaded. On iPhone you can also touch and hold the photo and choose Save to Photos."};
 let tx=0;$("lb").addEventListener("touchstart",e=>{tx=e.changedTouches[0].clientX},{passive:true});
 $("lb").addEventListener("touchend",e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60)show(cur+(d<0?1:-1))},{passive:true});
-function show(i){cur=(i+view.length)%view.length;const p=view[cur];$("hint").textContent="iPhone: tap Save, then Save Image (to Photos) or Instagram. Or touch and hold the photo.";grab(p).catch(()=>{});Object.keys(files).slice(0,-6).forEach(k=>delete files[k]);$("big").src=img(p.file);$("big").alt=p.caption||"";$("bigfav").setAttribute("aria-pressed",favs.has(p.id));
+// small version at once, sharp one as soon as it arrives; neighbours are fetched ahead
+const load=p=>{const i=new Image();i.src=img(p.file);return i};
+function sharpen(p){const full=load(p);$("big").src=full.complete?full.src:img(p.thumb);
+  full.onload=()=>{if(view[cur]===p)$("big").src=full.src};
+  [1,-1,2].forEach(d=>load(view[(cur+d+view.length)%view.length]))}
+function show(i){cur=(i+view.length)%view.length;const p=view[cur];$("hint").textContent="iPhone: tap Save, then Save Image (to Photos) or Instagram. Or touch and hold the photo.";grab(p).catch(()=>{});Object.keys(files).slice(0,-6).forEach(k=>delete files[k]);sharpen(p);$("big").alt=p.caption||"";$("bigfav").setAttribute("aria-pressed",favs.has(p.id));
   $("cap").textContent=[p.caption,p.taken&&new Date(p.taken+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}),p.uploader&&"Shared by "+p.uploader].filter(Boolean).join(" · ");$("lb").classList.add("on")}
 $("lock").onclick=()=>{localStorage.removeItem("pw");location.reload()};
 // "Add to Home Screen": a one-tap button where the browser allows it, otherwise instructions (iPhone Safari has no button for this)
@@ -206,7 +213,7 @@ const saved=localStorage.getItem("pw"); if(saved) open(saved).then(ok=>{if(!ok)l
 // new uploads appear on their own: re-check every 15 s while the page is open and the viewer is closed
 setInterval(async()=>{if(!pw0||document.hidden||$("lb").classList.contains("on"))return;
   try{const r=await fetch(DB.url+"/rest/v1/rpc/get_album",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:JSON.stringify({p:pw0})});
-  const d=r.ok?await r.json():null; if(d&&d.length!==photos.length){photos=d;tabs(sel)}}catch{}},15000);
+  const d=r.ok?await r.json():null; if(d&&d.length!==photos.length){place(d);photos=d;tabs(sel)}}catch{}},15000);
 </script>
 </body>
 </html>

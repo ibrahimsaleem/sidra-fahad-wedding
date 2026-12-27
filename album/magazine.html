@@ -50,6 +50,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ivory);outline-offs
   <div id="stage"><div id="book"></div></div>
   <div><button class="btn" id="prev">‹ Back</button> <span id="num" class="lab" style="display:inline-block;min-width:6em"></span> <button class="btn" id="next">Turn ›</button> <button class="btn" id="close">Close</button></div>
 </div>
+<script src="scenes.js"></script>
 <script>
 const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX"};
 // Hand-picked: faces checked for closed eyes and blur, no look-alike repeats (first 8 characters of each photo id, cover first).
@@ -57,6 +58,7 @@ const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSK
 const PICKS={"Group photos (day)":["9d573470"],"New uploads":["4f3c5b3d"],"Night with friends":["a342a3ab"],"Photo booth":["0d2e571f","795e5f8a","f12384ab"],"Sidra · At the backdrop":["ad4541a9","0340aae3","941a7825"],"Sidra · Garden portraits":["04996294","2aeeff69","3e663861","073ead7e","c73aab28","37e6524d","629a2cfb","1f9b0a43","7c211158"],"Sidra · Night portraits":["93281102","16354862","61195459","78f04a7d","363b0278"],"Table & food":["4ecdea1c","cc9c1860","eb0c0f51"]};
 const $=id=>document.getElementById(id), img=f=>`${DB.url}/storage/v1/object/public/${f.startsWith("gallery/")?f:"album/"+f}`;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+for(const [n,s] of Object.entries(SCENES))PICKS[n]=s.picks;
 function choose(name,list){
   const picked=(PICKS[name]||[]).map(k=>list.find(p=>String(p.id).startsWith(k))).filter(Boolean);
   if(picked.length)return picked;
@@ -94,6 +96,7 @@ addEventListener("resize",()=>{if($("reader").classList.contains("on"))build()})
 (async()=>{const pw=localStorage.getItem("pw");if(!pw){location.replace("./");return}
   try{const r=await fetch(DB.url+"/rest/v1/rpc/get_album",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:JSON.stringify({p:pw})});
     const d=r.ok?await r.json():null;if(!d){location.replace("./");return}
+    place(d);
     for(const n of new Set(d.map(p=>p.album))){const list=choose(n,d.filter(p=>p.album===n));
       const b=el("button","mag"),i=el("img");i.alt="";i.loading="lazy";i.src=img(list[0].thumb);i.onerror=()=>{i.onerror=null;i.src=img(list[0].file)};
       b.append(i,el("span",0,n));b.onclick=()=>openMag(n,list);$("shelf").appendChild(b)}
