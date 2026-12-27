@@ -57,7 +57,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-
 </div>
 <script>
 const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX"};
-const $=id=>document.getElementById(id), img=(f)=>`${DB.url}/storage/v1/object/public/album/${f}`;
+const $=id=>document.getElementById(id), img=f=>`${DB.url}/storage/v1/object/public/${f.startsWith("gallery/")?f:"album/"+f}`;
 let photos=[],view=[],cur=0;
 async function open(pw){
   const r=await fetch(DB.url+"/rest/v1/rpc/get_album",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:JSON.stringify({p:pw})});
