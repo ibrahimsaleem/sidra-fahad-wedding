@@ -31,6 +31,11 @@ li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sum{margin-top:14px;color:var(--gold)}
 #thanks{margin:16px 0 0;padding:14px;border:1px solid var(--gold2);color:var(--ivory);background:rgba(200,168,90,.12);font-size:18px}
 #thanks[hidden]{display:none}
+#mine[hidden]{display:none}
+#mine{margin-top:22px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:10px}
+#grid a{display:block;aspect-ratio:1;overflow:hidden;background:#0f2217}
+#grid img{display:block;width:100%;height:100%;object-fit:cover}
 details{margin:8px 0 4px;text-align:left}
 summary{cursor:pointer;padding:8px 0;text-align:center}
 #warn,#help{margin:14px 0 0;padding:12px 14px;border:1px solid #e0a0a0;color:#f6d0d0;background:rgba(160,40,40,.18);font-size:17px}
@@ -61,6 +66,7 @@ small{color:rgba(246,241,231,.65)}
   <div id="sum" role="status" aria-live="polite"></div>
   <div id="help" role="alert" hidden>Something did not upload. If our photo storage is full, please send your photos to Sidra on WhatsApp or by AirDrop instead. Thank you!</div>
   <ul id="list"></ul>
+  <section id="mine" hidden><h2 class="lab">Your uploads</h2><div id="grid"></div><p><small>Saved on this phone only. Tap a photo to see it full size.</small></p></section>
   <p><small>You can pick many photos at once. They are private: only the family can see them. Please keep your photos on your phone until we confirm we have received them.</small></p>
 </main>
 <script>
@@ -75,6 +81,14 @@ const jpg=async(bmp,max,q)=>{const k=Math.min(1,max/Math.max(bmp.width,bmp.heigh
   return c.convertToBlob?c.convertToBlob({type:"image/jpeg",quality:q}):new Promise(r=>c.toBlob(r,"image/jpeg",q))};
 const put=(path,blob,type="image/jpeg")=>fetch(`${DB.url}/storage/v1/object/gallery/${path}`,{method:"POST",headers:{...H,"Content-Type":type},body:blob,keepalive:blob.size<60000}).then(r=>{if(!r.ok)throw 0});
 const retry=async f=>{try{return await f()}catch{await new Promise(r=>setTimeout(r,800));return f()}};
+// "Your uploads": this browser remembers its own file names, so guests need no phone number or email
+const pub=p=>`${DB.url}/storage/v1/object/public/gallery/${p}`;
+let mine=[];try{mine=JSON.parse(localStorage.getItem("mine"))||[]}catch{}
+function tile([path,th]){const a=document.createElement("a"),i=new Image();a.href=pub(path);a.target="_blank";a.rel="noopener";
+  i.loading="lazy";i.alt="Your photo";i.src=pub(th?"t_"+path:path);i.onerror=()=>{a.remove();$("mine").hidden=!$("grid").children.length};
+  a.appendChild(i);$("grid").prepend(a);$("mine").hidden=false}
+function remember(m){mine.push(m);try{localStorage.setItem("mine",JSON.stringify(mine))}catch{}tile(m)}
+mine.forEach(tile);
 let done=0,failed=0,total=0;
 const sum=()=>{$("sum").textContent=`${done} of ${total} uploaded`+(failed?` · ${failed} failed`:"")+"";$("help").hidden=!failed;$("thanks").hidden=!(done&&done+failed===total)};
 // storage check: warn guests before the free storage fills up
@@ -94,7 +108,7 @@ async function up(f,row){
     await retry(()=>Promise.all([put(path,full,type),th&&put("t_"+path,th)]));
     await retry(()=>fetch(`${DB.url}/rest/v1/gallery_photos`,{method:"POST",headers:{...H,"Content-Type":"application/json"},
       body:JSON.stringify({path,uploader:$("who").value.trim()||null,note:$("note").value.trim()||null,event:ev(),taken_on:$("day").value||new Date(f.lastModified).toLocaleDateString("en-CA"),bytes:full.size})}).then(r=>{if(!r.ok)throw 0}));
-    done++;row.lastChild.textContent="Done";row.lastChild.className="ok";
+    done++;row.lastChild.textContent="Done";row.lastChild.className="ok";remember([path,!!th]);
   }catch{failed++;row.lastChild.textContent="Failed";row.lastChild.className="bad"}
   sum();
 }
