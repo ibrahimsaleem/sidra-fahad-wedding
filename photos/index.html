@@ -46,27 +46,31 @@ small{color:rgba(246,241,231,.65)}
 <script>
 const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX"};
 const DRIVE="";   // paste the Google Apps Script web-app URL here to save photos in Google Drive instead of Supabase
-const $=id=>document.getElementById(id), H={apikey:DB.key};
+const $=id=>document.getElementById(id), H={apikey:DB.key}, WORKERS=6;
 const b64=b=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result.split(",")[1]);x.readAsDataURL(b)});
-const shrink=f=>new Promise((res,rej)=>{const im=new Image();im.onerror=rej;im.onload=()=>{
-  const k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement("canvas");
-  c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
-  c.toBlob(b=>b?res(b):rej(),"image/jpeg",.86);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)});
+// one decode, two sizes (full 2000px + 400px thumbnail), drawn off the main thread where the browser allows
+const jpg=async(bmp,max,q)=>{const k=Math.min(1,max/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
+  const c="OffscreenCanvas" in self?new OffscreenCanvas(w,h):Object.assign(document.createElement("canvas"),{width:w,height:h});
+  c.getContext("2d").drawImage(bmp,0,0,w,h);
+  return c.convertToBlob?c.convertToBlob({type:"image/jpeg",quality:q}):new Promise(r=>c.toBlob(r,"image/jpeg",q))};
+const put=(path,blob,type="image/jpeg")=>fetch(`${DB.url}/storage/v1/object/gallery/${path}`,{method:"POST",headers:{...H,"Content-Type":type},body:blob,keepalive:blob.size<60000}).then(r=>{if(!r.ok)throw 0});
+const retry=async f=>{try{return await f()}catch{await new Promise(r=>setTimeout(r,800));return f()}};
 let done=0,failed=0,total=0;
 const sum=()=>$("sum").textContent=`${done} of ${total} uploaded`+(failed?` · ${failed} failed`:"")+(done+failed===total?" · Thank you!":"");
 async function up(f,row){
   try{
-    let blob,type;   // resize to ~2400px JPEG; if the browser can't decode it (e.g. HEIC on Chrome), send the original
-    try{blob=await shrink(f);type="image/jpeg"}catch{blob=f;type=f.type||"image/heic"}
+    let full,th,type="image/jpeg";
+    try{const bmp=await createImageBitmap(f);[full,th]=await Promise.all([jpg(bmp,2000,.82),jpg(bmp,400,.7)]);bmp.close()}
+    catch{full=f;th=null;type=f.type||"image/heic"}   // browser could not decode it: send the original
     const ext=type==="image/jpeg"?"jpg":type.split("/")[1], path=crypto.randomUUID()+"."+ext;
     if(DRIVE){   // Google Drive route
-      const r=await fetch(DRIVE,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type,who:$("who").value.trim(),data:await b64(blob)})});
-      if(!(await r.json()).ok) throw 0; done++;row.lastChild.textContent="Done";row.lastChild.className="ok";sum();return;
+      const data=await b64(full);
+      await retry(async()=>{const r=await fetch(DRIVE,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type,who:$("who").value.trim(),data})});if(!(await r.json()).ok)throw 0});
+      done++;row.lastChild.textContent="Done";row.lastChild.className="ok";sum();return;
     }
-    let r=await fetch(`${DB.url}/storage/v1/object/gallery/${path}`,{method:"POST",headers:{...H,"Content-Type":type},body:blob});
-    if(!r.ok) throw 0;
-    await fetch(`${DB.url}/rest/v1/gallery_photos`,{method:"POST",headers:{...H,"Content-Type":"application/json"},
-      body:JSON.stringify({path,uploader:$("who").value.trim()||null,bytes:blob.size})});
+    await retry(()=>Promise.all([put(path,full,type),th&&put("t_"+path,th)]));
+    await retry(()=>fetch(`${DB.url}/rest/v1/gallery_photos`,{method:"POST",headers:{...H,"Content-Type":"application/json"},
+      body:JSON.stringify({path,uploader:$("who").value.trim()||null,bytes:full.size})}).then(r=>{if(!r.ok)throw 0}));
     done++;row.lastChild.textContent="Done";row.lastChild.className="ok";
   }catch{failed++;row.lastChild.textContent="Failed";row.lastChild.className="bad"}
   sum();
@@ -77,7 +81,7 @@ $("pick").onchange=async e=>{
   total+=files.length;sum();$("go").textContent="Add more photos";
   const q=files.map(f=>{const li=document.createElement("li");li.innerHTML="<span></span><span>Uploading…</span>";li.firstChild.textContent=f.name;$("list").prepend(li);return[f,li]});
   const worker=async()=>{for(let t;t=q.shift();)await up(...t)};
-  await Promise.all([worker(),worker(),worker()]);
+  await Promise.all(Array.from({length:WORKERS},worker));
 };
 </script>
 </body>
