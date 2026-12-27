@@ -18,6 +18,8 @@ main{width:100%;max-width:520px;text-align:center;border:1px solid rgba(200,168,
 h1{font:400 54px/1.15 "Great Vibes",cursive}
 .lab{font:500 11px/1.6 "Montserrat",sans-serif;letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
 p{margin:12px 0}
+select,input[type=date]{width:100%;margin:6px 0 14px;padding:13px 14px;font:inherit;font-size:18px;color:var(--ivory);background:rgba(246,241,231,.08);border:1px solid rgba(200,168,90,.55);color-scheme:dark}
+select option{color:#173222}
 input[type=text]{width:100%;margin:6px 0 14px;padding:13px 14px;font:inherit;font-size:18px;color:var(--ivory);background:rgba(246,241,231,.08);border:1px solid rgba(200,168,90,.55)}
 .btn{display:block;width:100%;padding:16px;margin-top:10px;font:500 13px "Montserrat",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--green);background:var(--gold);border:0;cursor:pointer}
 .btn:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
@@ -37,6 +39,11 @@ small{color:rgba(246,241,231,.65)}
   <p>Took pictures at the celebrations? Add them here, so the family can keep every moment in one place.</p>
   <label class="lab" for="who">Your name (optional)</label>
   <input id="who" type="text" maxlength="80" autocomplete="name" placeholder="e.g. Aunt Sara">
+  <label class="lab" for="ev">Event (optional)</label>
+  <select id="ev"><option value="">Not sure / skip</option><option>Mehendi</option><option>Get Together</option><option>Nikah</option><option>Reception</option><option>Walima</option><option>Bridal shower</option><option>Friends of Sidra</option><option value="__other">Other…</option></select>
+  <input id="evo" type="text" maxlength="60" placeholder="Name of the event" hidden>
+  <label class="lab" for="day">Date the photos were taken (optional)</label>
+  <input id="day" type="date">
   <label class="lab" for="note">Note (optional)</label>
   <input id="note" type="text" maxlength="300" placeholder="e.g. Nikah, with Aunt Sara and the cousins">
   <input id="pick" type="file" accept="image/*" multiple>
@@ -67,16 +74,18 @@ async function up(f,row){
     const ext=type==="image/jpeg"?"jpg":type.split("/")[1], path=crypto.randomUUID()+"."+ext;
     if(DRIVE){   // Google Drive route
       const data=await b64(full);
-      await retry(async()=>{const r=await fetch(DRIVE,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type,who:$("who").value.trim(),note:$("note").value.trim(),data})});if(!(await r.json()).ok)throw 0});
+      await retry(async()=>{const r=await fetch(DRIVE,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type,who:$("who").value.trim(),note:[ev(),$("note").value.trim()].filter(Boolean).join(" · "),data})});if(!(await r.json()).ok)throw 0});
       done++;row.lastChild.textContent="Done";row.lastChild.className="ok";sum();return;
     }
     await retry(()=>Promise.all([put(path,full,type),th&&put("t_"+path,th)]));
     await retry(()=>fetch(`${DB.url}/rest/v1/gallery_photos`,{method:"POST",headers:{...H,"Content-Type":"application/json"},
-      body:JSON.stringify({path,uploader:$("who").value.trim()||null,note:$("note").value.trim()||null,bytes:full.size})}).then(r=>{if(!r.ok)throw 0}));
+      body:JSON.stringify({path,uploader:$("who").value.trim()||null,note:$("note").value.trim()||null,event:ev(),taken_on:$("day").value||new Date(f.lastModified).toLocaleDateString("en-CA"),bytes:full.size})}).then(r=>{if(!r.ok)throw 0}));
     done++;row.lastChild.textContent="Done";row.lastChild.className="ok";
   }catch{failed++;row.lastChild.textContent="Failed";row.lastChild.className="bad"}
   sum();
 }
+const ev=()=>($("ev").value==="__other"?$("evo").value.trim():$("ev").value)||null;
+$("ev").onchange=()=>{$("evo").hidden=$("ev").value!=="__other"};
 $("go").onclick=()=>$("pick").click();
 $("pick").onchange=async e=>{
   const files=[...e.target.files];e.target.value="";if(!files.length)return;

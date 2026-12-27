@@ -79,7 +79,7 @@ function tabs(s){sel=s;
     out.appendChild(grid)});
 }
 function show(i){cur=(i+view.length)%view.length;const p=view[cur];$("big").src=img(p.file);$("big").alt=p.caption||"";
-  $("cap").textContent=[p.caption,p.uploader&&"Shared by "+p.uploader].filter(Boolean).join(" · ");$("lb").classList.add("on")}
+  $("cap").textContent=[p.caption,p.taken&&new Date(p.taken+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}),p.uploader&&"Shared by "+p.uploader].filter(Boolean).join(" · ");$("lb").classList.add("on")}
 $("prev").onclick=()=>show(cur-1);$("next").onclick=()=>show(cur+1);$("x").onclick=()=>$("lb").classList.remove("on");
 addEventListener("keydown",e=>{if(!$("lb").classList.contains("on"))return;if(e.key==="Escape")$("x").click();if(e.key==="ArrowLeft")$("prev").click();if(e.key==="ArrowRight")$("next").click()});
 $("f").onsubmit=async e=>{e.preventDefault();$("err").textContent="Checking…";try{if(!await open($("pw").value.trim().toLowerCase()))$("err").textContent="That passcode is not right."; else $("err").textContent=""}catch{$("err").textContent="Could not reach the album. Try again."}};

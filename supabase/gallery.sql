@@ -18,3 +18,7 @@ create policy "guests log gallery photos" on gallery_photos for insert to anon w
 
 -- optional note from the guest (who is in the photos, which event, ...)
 alter table gallery_photos add column if not exists note text check (note is null or char_length(note) <= 300);
+
+-- event and date, chosen by the guest
+alter table gallery_photos add column if not exists event text check (event is null or char_length(event) <= 60);
+alter table gallery_photos add column if not exists taken_on date;
