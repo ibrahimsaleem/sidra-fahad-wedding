@@ -48,6 +48,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-
 </section>
 <main id="app">
   <header><div class="lab">Sidra weds Fahad</div><h1>Album</h1></header>
+  <div id="store" class="lab" style="text-align:center;margin:-6px 0 16px"></div>
   <nav id="tabs" aria-label="Albums"></nav>
   <div id="out"></div>
 </main>
@@ -62,8 +63,10 @@ let photos=[],view=[],cur=0,sel="All",pw0="";
 async function open(pw){
   const r=await fetch(DB.url+"/rest/v1/rpc/get_album",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:JSON.stringify({p:pw})});
   const d=r.ok?await r.json():null; if(!d) return false;
-  sessionStorage.setItem("pw",pw);pw0=pw;photos=d;$("gate").style.display="none";$("app").style.display="block";tabs("All");return true;
+  sessionStorage.setItem("pw",pw);pw0=pw;storage();photos=d;$("gate").style.display="none";$("app").style.display="block";tabs("All");return true;
 }
+async function storage(){try{const r=await fetch(DB.url+"/rest/v1/rpc/storage_status",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:"{}"});const s=await r.json();
+  $("store").textContent=`Storage ${(s.used/1e6).toFixed(0)} MB of ${(s.limit/1e9).toFixed(0)} GB used · ${Math.round(s.used/s.limit*100)}%`}catch{}}
 function tabs(s){sel=s;
   const names=["All",...new Set(photos.map(p=>p.album))];
   $("tabs").innerHTML="";names.forEach(n=>{const b=document.createElement("button");b.textContent=n+(n==="All"?` (${photos.length})`:"");

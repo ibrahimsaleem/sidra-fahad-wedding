@@ -29,6 +29,8 @@ li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bott
 li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ok{color:var(--gold)}.bad{color:#f0a0a0}
 #sum{margin-top:14px;color:var(--gold)}
+#warn,#help{margin:14px 0 0;padding:12px 14px;border:1px solid #e0a0a0;color:#f6d0d0;background:rgba(160,40,40,.18);font-size:17px}
+#warn[hidden],#help[hidden]{display:none}
 small{color:rgba(246,241,231,.65)}
 </style>
 </head>
@@ -48,9 +50,11 @@ small{color:rgba(246,241,231,.65)}
   <input id="note" type="text" maxlength="300" placeholder="e.g. Nikah, with Aunt Sara and the cousins">
   <input id="pick" type="file" accept="image/*" multiple>
   <button class="btn" id="go" type="button">Choose photos</button>
+  <div id="warn" role="alert" hidden></div>
   <div id="sum" role="status" aria-live="polite"></div>
+  <div id="help" role="alert" hidden>Something did not upload. If our photo storage is full, please send your photos to Sidra on WhatsApp or by AirDrop instead. Thank you!</div>
   <ul id="list"></ul>
-  <p><small>You can pick many photos at once. They are private: only the family can see them.</small></p>
+  <p><small>You can pick many photos at once. They are private: only the family can see them. Please keep your photos on your phone until we confirm we have received them.</small></p>
 </main>
 <script>
 const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX"};
@@ -65,7 +69,10 @@ const jpg=async(bmp,max,q)=>{const k=Math.min(1,max/Math.max(bmp.width,bmp.heigh
 const put=(path,blob,type="image/jpeg")=>fetch(`${DB.url}/storage/v1/object/gallery/${path}`,{method:"POST",headers:{...H,"Content-Type":type},body:blob,keepalive:blob.size<60000}).then(r=>{if(!r.ok)throw 0});
 const retry=async f=>{try{return await f()}catch{await new Promise(r=>setTimeout(r,800));return f()}};
 let done=0,failed=0,total=0;
-const sum=()=>$("sum").textContent=`${done} of ${total} uploaded`+(failed?` · ${failed} failed`:"")+(done+failed===total?" · Thank you!":"");
+const sum=()=>{$("sum").textContent=`${done} of ${total} uploaded`+(failed?` · ${failed} failed`:"")+(done+failed===total?(done?" · Thank you! Please keep these photos on your phone until we confirm we received them.":""):"");$("help").hidden=!failed};
+// storage check: warn guests before the free storage fills up
+fetch(DB.url+"/rest/v1/rpc/storage_status",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:"{}"}).then(r=>r.json()).then(s=>{
+  const f=s.used/s.limit; if(f>=.9){$("warn").hidden=false;$("warn").textContent=f>=.98?"Our photo storage is full, so uploads may fail. Please send your photos to Sidra on WhatsApp or by AirDrop instead. Thank you!":"Our photo storage is almost full. If an upload fails, please send your photos to Sidra on WhatsApp or by AirDrop."}}).catch(()=>{});
 async function up(f,row){
   try{
     let full,th,type="image/jpeg";
