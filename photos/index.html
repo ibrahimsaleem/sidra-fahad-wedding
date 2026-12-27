@@ -26,11 +26,30 @@ input[type=text]{width:100%;margin:6px 0 14px;padding:13px 14px;font:inherit;fon
 #found:empty{display:none}
 .btn:focus-visible,input:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
 #pick{display:none}
-ul{list-style:none;padding:0;margin:18px 0 0;text-align:left;font-size:16px}
-li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(200,168,90,.25)}
-li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ok{color:var(--gold)}.bad{color:#f0a0a0}
-#sum{margin-top:14px;color:var(--gold)}
+.ok{color:var(--gold)}
+#panel{margin-top:20px}
+#panel[hidden],#retry[hidden],#anyway[hidden]{display:none}
+#big{font:500 40px/1.1 "Cormorant Garamond",serif;color:var(--gold);font-variant-numeric:tabular-nums}
+#bar{height:10px;margin:12px 0 10px;background:rgba(246,241,231,.12);border-radius:9px;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(100deg,var(--gold2) 30%,#fff3d0 50%,var(--gold2) 70%) 0 0/220% 100%;transition:transform .4s ease-out}
+.busy #bar i{animation:shine 1.4s linear infinite}
+@keyframes shine{to{background-position:-220% 0}}
+#counts{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 16px;font:500 12px "Montserrat",sans-serif}
+#counts .bad{color:#f0a0a0}
+#mosaic{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px;margin-top:14px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain}
+.t{position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;background:rgba(246,241,231,.08)}
+.t img{display:block;width:100%;height:100%;object-fit:cover;opacity:.45;transition:opacity .3s}
+.t::after{position:absolute;inset:0;display:grid;place-items:center;font:600 18px "Montserrat",sans-serif;color:var(--ivory)}
+.t.up::after{content:"";inset:calc(50% - 11px);border:3px solid rgba(246,241,231,.35);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.t.done img{opacity:1}
+.t.done::after{content:"✓";inset:auto 3px 3px auto;width:20px;height:20px;border-radius:50%;background:var(--gold);color:var(--green);font-size:13px;animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(0)}70%{transform:scale(1.3)}}
+.t.skip img{filter:grayscale(1)}
+.t.skip::after{content:"already\a here";white-space:pre;font-size:10px;text-shadow:0 1px 3px #000}
+.t.bad{outline:2px solid #e07070;outline-offset:-2px}
+.t.bad::after{content:"!";background:rgba(120,30,30,.55)}
+@media(prefers-reduced-motion:reduce){#panel *,.t::after{animation:none!important;transition:none!important}}
 #thanks{margin:16px 0 0;padding:14px;border:1px solid var(--gold2);color:var(--ivory);background:rgba(200,168,90,.12);font-size:18px}
 #thanks[hidden]{display:none}
 #mine[hidden]{display:none}
@@ -67,27 +86,35 @@ small{color:rgba(246,241,231,.65)}
   </details>
   <input id="pick" type="file" accept="image/*" multiple>
   <button class="btn" id="go" type="button">Choose photos</button>
-  <p><small>Lots of photos? Choose about 50 at a time, and keep this page open with the screen on until it says they are all uploaded.</small></p>
+  <p><small>Not sure which ones went through? Select them all again: photos already here are skipped. Keep this page open with the screen on until it finishes.</small></p>
   <div id="warn" role="alert" hidden></div>
   <div id="thanks" role="status" hidden><strong>Thank you for uploading!</strong><br>Your photos are uploaded and safe. They will appear in the family album soon. Please keep them on your phone until we confirm we have received them.</div>
-  <div id="sum" role="status" aria-live="polite"></div>
-  <div id="help" role="alert" hidden>Something did not upload. If our photo storage is full, please send your photos to Sidra on WhatsApp or by AirDrop instead. Thank you!</div>
-  <ul id="list"></ul>
+  <section id="panel" hidden aria-label="Upload progress">
+    <div id="big">0 / 0</div>
+    <div id="bar" role="progressbar" aria-label="Photos handled" aria-valuemin="0" aria-valuenow="0"><i></i></div>
+    <div id="counts" role="status" aria-live="polite"></div>
+    <button class="btn" id="retry" type="button" hidden>Retry failed photos</button>
+    <button class="btn alt" id="anyway" type="button" hidden style="margin-top:10px">Upload the skipped ones anyway</button>
+    <div id="mosaic"></div>
+  </section>
+  <div id="help" role="alert" hidden>Some photos did not upload even after several tries. Check your internet and press Retry. If our photo storage is full, please send them to Sidra on WhatsApp or by AirDrop instead. Thank you!</div>
   <section id="mine" hidden><h2 class="lab">Your uploads</h2><div id="grid"></div><p><small>Tap a photo to see it full size.</small></p></section>
   <p><small>You can pick many photos at once. They go into the family album. Anyone who enters your phone number or email here can also see the photos you uploaded with it. Please keep your photos on your phone until we confirm we have received them.</small></p>
 </main>
 <script>
 const DB={url:"https://apiqtqvfziorvauizxgg.supabase.co",key:"sb_publishable_kSKB6trdJ_8saGn1ZoGCpg_BQ18gnVX"};
-const DRIVE="";   // paste the Google Apps Script web-app URL here to save photos in Google Drive instead of Supabase
-const $=id=>document.getElementById(id), H={apikey:DB.key}, WORKERS=6;
-const b64=b=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result.split(",")[1]);x.readAsDataURL(b)});
+const $=id=>document.getElementById(id), H={apikey:DB.key}, WORKERS=3;
 // one decode, two sizes (full 2000px + 400px thumbnail), drawn off the main thread where the browser allows
 const jpg=async(bmp,max,q)=>{const k=Math.min(1,max/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
   const c="OffscreenCanvas" in self?new OffscreenCanvas(w,h):Object.assign(document.createElement("canvas"),{width:w,height:h});
   c.getContext("2d").drawImage(bmp,0,0,w,h);
   return c.convertToBlob?c.convertToBlob({type:"image/jpeg",quality:q}):new Promise(r=>c.toBlob(r,"image/jpeg",q))};
-const put=(path,blob,type="image/jpeg")=>fetch(`${DB.url}/storage/v1/object/gallery/${path}`,{method:"POST",headers:{...H,"Content-Type":type},body:blob,keepalive:blob.size<60000}).then(async r=>{if(!r.ok)throw await r.text()});
-const retry=async f=>{try{return await f()}catch{await new Promise(r=>setTimeout(r,800));return f()}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const online=()=>navigator.onLine===false?new Promise(r=>addEventListener("online",r,{once:true})):null;
+const retry=async(f,tries=5)=>{for(let i=1;;i++){await online();try{return await f()}catch(e){if(i>=tries||/exists|duplicate/i.test(e))throw e;await sleep(1000*2**(i-1))}}};
+// no keepalive: browsers cap all keepalive uploads in flight at 64 KB together, which failed thumbnails at random
+const put=(path,blob,type="image/jpeg")=>retry(()=>fetch(`${DB.url}/storage/v1/object/gallery/${path}`,{method:"POST",headers:{...H,"Content-Type":type},body:blob,signal:AbortSignal.timeout?.(120000)}).then(async r=>{if(!r.ok)throw await r.text()}));
+const exists=e=>/exists|duplicate/i.test(e);
 // "Your uploads": this browser remembers its own file names, so guests need no phone number or email
 const pub=p=>`${DB.url}/storage/v1/object/public/gallery/${p}`;
 let mine=[];try{mine=JSON.parse(localStorage.getItem("mine"))||[]}catch{}
@@ -104,8 +131,8 @@ const norm=v=>{v=v.trim().toLowerCase();if(v.includes("@"))return v;const d=v.re
 const code=async v=>{if(!v)return null;const t=new TextEncoder(),k=await crypto.subtle.importKey("raw",t.encode(v),"PBKDF2",false,["deriveBits"]);
   const b=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:t.encode("sidra-fahad"),iterations:300000},k,128);
   return "c"+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")};
-async function lookup(c){const names=[];let next=0;
-  for(let i=0,hit=true;hit;i+=8){hit=false;
+async function lookup(c,from=0){const names=[];let next=from;
+  for(let i=from,hit=true;hit;i+=8){hit=false;
     await Promise.all(Array.from({length:8},async(_,j)=>{const n=`${c}-${i+j}.jpg`,res=await fetch(pub(n),{method:"HEAD",cache:"no-store"});
       if(res.ok){hit=true;names.push(n);next=Math.max(next,i+j+1)}}))}
   return{names,next}}
@@ -115,45 +142,92 @@ $("find").onclick=async()=>{const v=norm($("contact").value);
   try{const{names}=await lookup(await code(v));names.forEach(n=>tile([n,true]));
     $("found").textContent=names.length?`Found ${names.length}. See "Your uploads" below.`:"Nothing found for that phone or email."}
   catch{$("found").textContent="Could not check right now. Please try again."}};
-let done=0,failed=0,total=0;
-const sum=()=>{$("sum").textContent=`${done} of ${total} uploaded`+(failed?` · ${failed} failed`:"")+"";$("help").hidden=!failed;$("thanks").hidden=!(done&&done+failed===total)};
-// storage check: warn guests before the free storage fills up
-fetch(DB.url+"/rest/v1/rpc/storage_status",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:"{}"}).then(r=>r.json()).then(s=>{
-  const f=s.used/s.limit; if(f>=.9){$("warn").hidden=false;$("warn").textContent=f>=.98?"Our photo storage is full, so uploads may fail. Please send your photos to Sidra on WhatsApp or by AirDrop instead. Thank you!":"Our photo storage is almost full. If an upload fails, please send your photos to Sidra on WhatsApp or by AirDrop."}}).catch(()=>{});
-async function up(f,row,named){
+// Duplicates: a 256-bit picture fingerprint of the 400px thumbnail. SEEN = the album on 28 Dec 2026;
+// later uploads each leave a small k-N.jpg file holding their fingerprint, which every phone can read.
+// ponytail: reads one file per later photo; use a DB table and function if this grows past a few thousand.
+const hash=async blob=>{const b=await createImageBitmap(blob),c=document.createElement("canvas");c.width=136;c.height=128;const g=c.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(b,0,0,136,128);b.close();
+  const d=g.getImageData(0,0,136,128).data,v=new Float64Array(272);
+  for(let y=0;y<128;y++)for(let x=0;x<136;x++){const i=(y*136+x)*4;v[(y>>3)*17+(x>>3)]+=d[i]*.3+d[i+1]*.59+d[i+2]*.11}
+  let h="";for(let y=0;y<16;y++){let n=0;for(let x=0;x<16;x++)n=n*2+(v[y*17+x]>v[y*17+x+1]?1:0);h+=n.toString(16).padStart(4,"0")}return h};
+const far=(a,b)=>{let n=0;for(let i=0;i<64;i+=4){let x=parseInt(a.substr(i,4),16)^parseInt(b.substr(i,4),16);for(;x;x&=x-1)n++}return n};
+// same picture re-saved differs by up to 12 of 256, the closest burst shots by 13: 10 leans towards uploading
+const SEEN="007e0077027302fe1aeb70db3e68fae6fcd2acca0ccd64ed8dd7ceead6799d29007f003b0073027a096b34cb3efd7cf654eb14ca2cdf644d8fff4eeede69da2c009f011f017f01df00e700c241fe0fb6874a4e5aab4eab0ea1d4634ee24ec24601bf013f017f01df00e7008141bd0d541f1b4e986b1ae299a19de20ac24ac24d04c7848fc48fc41fe2aec00e8a9f3a9e9a9e8a88ea8cc888ecc02cc231a5962a04cf868fc487e247e226cc868e87ba869a8eaa80ca8cc88824c029c33b25960c04f184f355b271e669525cad4c6da65c54726aa36262bce9ac667c2177313bc804f984f355b369e6694a58aadec964dc74f66e2270e6a869b967796155732ec9063d067a42fd6a7bd2f394f1fcd6a574a86ee8fd915991593c785c633c6514f3067f067a62bd6279d0f3dcf9e4d674f6a8eec8fd95599d7978785d7b3d6414fa06ace7b2ebe903d487b2e1a7e3ff279e2f0e2f806f0c6f8e6f89dfae5e83fb8006eb63b279ec03d286a2e38fe3fe358fb74727832f82af83af80ef876f81f99207cf67c34e7166716671638079dc71f8708370f078c0f863f980f8f46833781e0a94689c7999d2dbc4ee24e756e546a56da5e973e8ccda0c3a6d3e6d286c3d6e0a9c68dd7999d2dbc4ee24f762e64ae469e5e979e8c4da0439253a64086c3caf0b7f03c747f14f387e787e387d317ceb7f363e986f003fd4ff3cdf31ff88ff2c136783bddf2dc77f7bf73be7a7d7af56f7d46575eb34fb1ffb27d1fbd2dca29e13d045e02dd11e9634f2edb344f36cfa8a9e39c31b108ad49afc124e63627277163136713cf639cf107a2a78116411e40a76260c239a318a698b798263884ea01fff03fe7ffe1ffd67f983fce333627e09f781d90fbc292ff22fc60fea4ff1e61fff5ffe3ffcc33de37f39ff69cf69c725c3a5c3d5e39fe03be1ff7c5ee71e7720007a01730167416e434559654b15c3c4cde3bde13d8bbcc996c198e595a5c2210e211ef97aeb5dea79ba6bd35bfa47ec75ed5cccd0bc783c772c61275535a9210f311eb97aeb7cea79aa6bdadbd8c76cc56cdec950fcf83c572861277535f2211e211ef97aeb7dfa79ba6bd2d3f8c76cd52adcc950bcf83c572c61376535fa211e611ef97aeb5dfa79ba6bd25378c7ec756adcccd0fc783c772c6127d535fa211e611ef97cdb5dda59ba4ad353eacedc45dddd98d8fc7c3c753c61275575f2211e697ed95adab9b84ed61bf557e94bd9dd9119f8d178fc38c750c137c3f9d3211f311ee97acb7cea5c862b52d3e8e7ecd44f1ce8d0f8fc1c572861376575fa221fa65d167994f3da5518d8e8d7b993129ae09c88acc16ac18c959b17b3f7b224e81ed9ba39e419b755257fa95daa73aa7c2a638e379267138909ac3b08b12824f968b390ab7199999363a6259ec19c91d989bde32ea1ad77a565a56427627f265d347994f3da552e70f857b9ca126aeaec885cc33ed2d496963f93fe2b623b26ce94d9ce39c939e5919ab39a9a861d959edc1cd437c57b09e712968c052c922d501fbb9272aeb335bb279faacb2a6cab650e678a66936f29890c88088818082d519e7ab232aeb33dbf279f2acf2a6cab470e661a6e135f21991c08180898012d991a7a7672e43ba55d39fd33ad2b3b493ac9794cea05662653135872146212318f359ef9feeb7eea54c32bdadbfce76cf44e5ce8d0bcf83c572c61376575ea3366b35bbbdc54bb94b9d6b3d4da526c936db56bf0d8da4a9848995e2e6d3aeb3376a7bdc76dce7f7bef2be7a7f6afb6f796e977eb34fb5ed32753f3a2d8a1be377c3bfc33d4a7d6bbd6a7dea3d6addeb59ed98ef39273d923cc478e46ef019f39633a3399b3f3f3f3f3fd337d337c27bc2dfc597c38f3e1723f720f700ff0323e206b81730167694c63594365438d43cdcae3b58eb9372d97359730d32147a43f406dc173c166494e615dc325438d43c5c2e3b5827d353d9534c130c3214ba43fc99f8b6eebfce9aeec3bec3a58475d4ed71e521e511e571f3b1f9f0f9f8bcf423f423961d975baa79dd7fbd2f3ea3f1a0fa69163a8e4f2c56bb14cb48679a642f7627de27992f3b4fbf6dda4f650eca8eab1b928f1f8747c6368603e746b4b499335326466cc3257392cfd796b692745b694d11cf206c6e6233750e114e4004c308c20cf645e6458ecc8505878094980ec9238d13e199e3988b30007807a80500090010002000301c7316404cc00f682ee061e1e47f2ded257c29492973111523f4238619965bde79dd5f373d399df39bf313525f0e864f299b919771b783b523f62ba61d865bde79dd7f3e3d399df39bf713165d0c8e4f211ab1be39bf83b52b7b4f6e466c8326b3b5afb754b5a2711f794f398d606c646233670e914c400556799c6a3200b4399c7915785170f932f042b697369e3c9a7698331b7199790556799c6b3205bc399c7905787160f132e882a697349e349a7699331b719941055679ccff3e40b4298d79147c717cf97ce85ca68bb69f34ca76ec377b737943655a791c6936158d3998784d783160a832e882a697149e349a6699231e71934305768ca8cad5ded197391dbf199dd561d848d5c9ecc0fc13c09cc25949c874c975768d29dad1ded19f3119bb3939e168d8d9d081ecc1fc13509cd25b418950aa65a7fbbfdaff987f5b5f5afadbfad9dbdcdadab2dab3db31df727e793671cc3ee60cb151731a30e874ce4546c57ccd38bc5a52fa56719345d355f2d8c0ade5e02621fa25d167994f3dad531b8e997b933133ae51e80bcc06ac18c959b37b3f7a3660062083741176014f15461e05171371536cd364b869d86ba07fe02ff07faa56878a47846f1231256981e3b79db4afbd686df560cd4a2d50cd1d858489848186931ac92ee93c49acd926ace28ee02ca22cbb1e2b573f11a5d5acc4a4e58cd586cb44d924fb25eb44e22da24d638e838683879b079347936783578f47aa4bba87000000000040a04c3cc41d910f904d105790c4f389fc0ad84ba032d0125632b73873b3b2fb30da75f935ee35fd31fe3ff23c663e660c6e30ef30ef11ce16ea0756415c2b34613c198d799878b2707565f433ec16a69e249c6c806693630ea3979f931cbdfe9f7ab35ed576fd2ed74d959d95b5d634fc7c787b711b3133337717fe13f0688fff07f861f81cb833d83c981ce8166816781e4d3e793e49ce0f3c08220c6ed886986e586ce96dd1a5b6acbb2d366db98dae85e0e36b51788771e7282f9c2d92af335e3b4ddac356e6cb676b2aab749ba7374b45c993e38b3995f70840026016e822de0abc0cc90e17919781afaa61b721bf823f643a24eb3ca9a8c846044f944d305ea049e249b50fee8cb22d6e6dd085de85f0f37b8171ad63ad484edd473a0f229d7e89c59ad49ecb0d4b0f2ad3229f3b96578c16ac13ad26ba384f986f922f32de3a8d54c354c6db654b0faab123a73f4e9bcb77cb12a311fdc854add14da04dba19fc107c38d0bad1b391f2139ad33b13b21ec761c1b98114085ed8473a5f229d7a89859ad49ecb0d4b1f22a333973a861786168e13ad26ba385ed8473e5f32dd6a998592d49c8b0dc71f26d3370f3a861786128e13ad26ba6877f95fc27f6b9feb6ef82bf889f38f7fec5962d8d0d8d5a1c9a9c99dd1ad91888dd358d34cd65d97e4d3e097f09fd61dc610e412e818f410f4f0d488ce30ce78a85ee96ed42eddacb408161c6b5949d148b139c5499509710f63e9e1dac1cea8c006e020e8229c2abc0cd92a9d919f812f6267b723bfa61e641a54beadb148a8f11831e8534c578c167cb669c6d30e624e7bca5918d631c1594611607143b469032a27c82698af582cf964d387fa461b353725b884ae45f07323daf087a1a7a9225866d8aeb82e5a2cf96cb385f6643b34ff22fa62ee62e0bb66b0f0972317a926e9d0e6d16ef05c9918b41856395a3959d1cdeab99449b1c9712de3c9c08e0926e9d4e6d16e705c9d18b41856395b3959c1cdeaa99449b5c9512c63e9c088092cccd9dad3de359d39198b19b9d169d108dcd0ec53fc9ec09ec3d1218950e84938599cd8b3d0b39231b73f3e3d76bd76b2e33283b242b4c0a4c5a4c360c360c940026016e822de0abc0cc80e17919781afaa60f721bfa23e603e24eaaca908c960027016ec22de0abc0cc91e179197a1afa361b723bfa25f649644aabcb108e9a3aa3b9cb72873cff3d63b3c4f3ec6fb81ba923ce5092b0938699e2b12eb3319a9032d0ebc1d36973e47bcd43cde3ece07ada3c781f6183cd62dee59f838bd19a9fc91ca9a4b4a7998b8caeac760bf7a9b3ed65f5765d3a513c0e364c374c0e9b10ee43960799f09ef39767b378c3ac86cf375836528a538a923311b119c2829d311d19dcf979f971b971997199795bf09a783e713c71f879df799f780f7c099e3fe0e7f71fbbf68caea7fea377eaf78ee7c66f9f67f8ebf0e4c0f603ef07cf9f95c8dfefee75ee3bda3edabbbdb3b9f3de7d9cf9cff387e34bc34c0f4e0fc7a130a376a27dc272c267d2ec08cdb4653149194dc669742f873b1e2f887a0f79a1fcaf7aa7fab7ea8fa69b268e94cdb69936ab3ed32ef2b6f29971bc62668277a220c66d88eb82e582ce96d918db68cba2d74c5b8c52c6560336785708773676a230a27ca269caf5824f964daa7f6641b2d3f25b893aee1e0e36bc4f0a573ee2a31aa134c178c163e927cd6616625a2949a567253217c31d0715e715073d3915a692d6a8ce34c836c6f38efb8eabcab64277b276c0b7c383bc03b82bb0a16921a69aa792a714ab14673070381c391d11951015323534bdb599b13cb422941594a745a74db609a70bec9aed1a550a141a1408140c1c091c19345939595ddaaecaa7fc877aa7fabeaa8f269baece96c9d699b6cb1ed32ef2937399719c6267c227a8fb699a9b96d6ce4ceea4ce46cb2bcb6877e818ba5a9c5a9c58945890581062ac768571a3b483650e3a4bf364f7ccefac5f0923c740c55089c224f3351a964cac79d751e49bff38723dc3a7d56ff15f969fd50b15c936ea2cc17a3070367e3bb1302376a274c279c267d26e0acdb4653141934fc46e742f879b0e2bc83a0d79b1ffc7e7e27f37d4197d0efd46ee55ef5dc7acdf7ecff0c3e1ccc1ee07ff0f8fb2326334b7d6b79c375a266c9658c4c8e209a30a29dd8d971997d91613907880b232636037d4a69c371a366cb678c448a2e8a06a295d8d971997d916138038a0b28ac91ee13cd884d5aec78e8c665a76a5bb755545e52d3587243616d258d21eb2d8cd9dad39e351d79198f49b5d069d148dcc0ec535c94c09e43d8e0c968780b720b32233da969a179a1655b66ec44c646ce12e292c491b0d9bf98a12803ba9bc00b2001341376014f164c960d998dc4cfd591d9a07bc00fe10f212d51268a2be62fea4af240e848e848e4c0f440e448e448cc60cc01cd1c5c01fb4bf189f49c1dfcf0e63fc35dc9b794eea55ce1dce5d9e3d1e618fe3938198063c279d0f8fc2fdc27ba2d2acd3f0dcbda569edb0ccb0f2bdb3b973f97578e128713ad26ba3c440f440264127c114f1d4e1e0a361674d678d37eb0c1f0e3e07fc06fd0efeafca866e1675426dd1cfc1854944a7959916591399549b10ad12ce1c98105010c4cb8eee94ed06cbd0cb418149c6ab959b149d139d449b109710de2e9c08e80854cc00400000040a0cc38d419510f104d10d3b1c1f3a9ae1bd859a854f0b256225cd88cb55cb627e5061b2031b391f51e637c6e3b812a874f02d764434d5189518cd9a4e924eb04eb65bb252346a303830783078327833783578f47aa4bab87c94cec86f246ac96e967c44135fca6b1b9b13931b43036198e306d3547344704523cf0fe0fff3d798fd8df7a6ffa33baa77caffae791f33ff33f830f873e079837dcfbfe7befffc2dfd2df923dd6fd567dde3d5e5d5e19dfa8df397629b47c9c7ccd22ead48cb1efa85cbb18bc185abd52b8d11291d8933b13331ad308c1d381150d80fef47f7f73b7d9fedbb4c9bde5badaecebccff9e7f1a3f1a4c3a607a74fe3dc3fe0f7738f3bfb1cf60efe467b86fb95f3c6b33e27b667f865f066c07302fbde608c64cf64da645cec5cdcd87820d983498628931890be398e718c27c07b81dfecefebedeb65eeb76db3ac733c1b9d931c462d86a70eb71db3353336715539e1ff73fc39db9dfd0f7dc77d16f514f15ef53e356f336a71f062e07380ff03fde4006400264127c116f1d4e1e4e161775576c533eb061f863e87fe06ff07faa5e620c66dc8f386c5a2ce165b7a5b6643b2de64db085aca160d37fc470c663e62e695a6942f9426346b24688874b93c39bc31b43134343cb4beb51ab1aa901292e695ee942eb46e346b246ea870b93839bc313cb13cb43cb42ea01ab9a8901392ebfc73da37eddfabefed67edb755b7d571d9199d93cec3ef8967027725b32931ec00ec006ec32ec12de1a843c46be1672977cd3799274f871d873e06fc05ff05ec20e4206ea12ed12de1a843c563e16f2b75c937992d8f8f3d85768efc8aff25ef2c631937191d1a5d3c5e0e5f1e7f5ede4fe6c7c6c90ecc0cc71cc74fc353c1fc308c30cf605a645ee84d5cd879084981498328d338599e398ef18c26803a81fffffe87fffffff2ffeb337f8e3e98dc219e934b9e347e1f7f63ff3dff1cfe4e".match(/.{64}/g);
+let nextK=0;
+async function loadSeen(){const{names,next}=await lookup("k",nextK);
+  for(let i=0;i<names.length;i+=8)await Promise.all(names.slice(i,i+8).map(async n=>{const r=await fetch(pub(n));if(r.ok){const t=(await r.text()).trim();if(/^[0-9a-f]{64}$/.test(t))SEEN.push(t)}}));
+  nextK=next}
+async function mark(fp){for(let i=0;i<30;i++)try{return await put(`k-${nextK++}.jpg`,new Blob([fp],{type:"image/jpeg"}))}catch(e){if(!exists(e))return}}
+const jobs=[],claimed=[];let named=null,running=false;
+function draw(){
+  const n=s=>jobs.filter(j=>j.state===s).length,done=n("done"),skip=n("skip"),bad=n("bad"),total=jobs.length,got=done+skip+bad,finished=total&&got===total&&!running;
+  $("panel").hidden=!total;$("panel").classList.toggle("busy",running);
+  $("big").textContent=`${got} / ${total}`;
+  $("bar").setAttribute("aria-valuemax",total);$("bar").setAttribute("aria-valuenow",got);$("bar").firstChild.style.transform=`scaleX(${total?got/total:0})`;
+  const bits=[[`✓ ${done} uploaded`,done,"ok"],[`${skip} already here`,skip,""],[`${bad} failed`,bad,"bad"],[`${total-got} to go`,total-got,""]];
+  $("counts").replaceChildren(...bits.filter(b=>b[1]).map(([text,,cls])=>Object.assign(document.createElement("span"),{textContent:text,className:cls})));
+  $("retry").hidden=!(bad&&!running);$("anyway").hidden=!(skip&&!running);$("help").hidden=!(bad&&!running);
+  $("thanks").hidden=!(finished&&done+skip&&!bad);
+}
+const set=(j,state)=>{j.state=state;j.el.className="t "+state;j.el.setAttribute("aria-label",`${j.f.name}: ${{wait:"waiting",up:"uploading",done:"uploaded",skip:"already in the album",bad:"failed"}[state]}`);draw()};
+async function up(j){
+  const f=j.f;let fp;set(j,"up");
   try{
     let full,th,type="image/jpeg";
     try{const bmp=await createImageBitmap(f);[full,th]=await Promise.all([jpg(bmp,2000,.82),jpg(bmp,400,.7)]);bmp.close()}
     catch{full=f;th=null;type=f.type||"image/heic"}   // browser could not decode it: send the original
-    const ext=type==="image/jpeg"?"jpg":type.split("/")[1];let path=crypto.randomUUID()+"."+ext;
-    if(DRIVE){   // Google Drive route
-      const data=await b64(full);
-      await retry(async()=>{const r=await fetch(DRIVE,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({type,who:$("who").value.trim(),note:[ev(),$("note").value.trim()].filter(Boolean).join(" · "),data})});if(!(await r.json()).ok)throw 0});
-      done++;row.lastChild.textContent="Done";row.lastChild.className="ok";sum();return;
+    if(th){
+      if(!j.el.firstChild){const i=new Image();i.alt="";i.src=URL.createObjectURL(th);i.onload=()=>URL.revokeObjectURL(i.src);j.el.appendChild(i)}
+      fp=await hash(th);
+      if(!j.force&&!j.path&&[...SEEN,...claimed].some(s=>far(s,fp)<=10)){fp=null;return set(j,"skip")}
+      claimed.push(fp);
     }
-    for(let tries=0;;tries++){if(named)path=named();   // another device may have taken a number: move to the next
-      try{await retry(()=>put(path,full,type));break}catch(e){if(!named||tries>30||!/exists|duplicate/i.test(e))throw e}}
-    th&&await retry(()=>put("t_"+path,th));
+    const ext=type==="image/jpeg"?"jpg":type.split("/")[1];
+    // j.path and j.logged survive a failure, so a retry carries on where it stopped
+    if(!j.stored){
+      j.path=j.path||(named?named():crypto.randomUUID()+"."+ext);
+      for(let tries=0;;tries++){
+        try{await put(j.path,full,type);break}
+        catch(e){if(!exists(e))throw e;if(!named)break;if(tries>30)throw e;j.path=named()}}   // another device took that number
+      j.stored=true;
+    }
+    if(th)try{await put("t_"+j.path,th)}catch(e){if(!exists(e))throw e}
     await retry(()=>fetch(`${DB.url}/rest/v1/gallery_photos`,{method:"POST",headers:{...H,"Content-Type":"application/json"},
-      body:JSON.stringify({path,uploader:$("who").value.trim()||null,note:$("note").value.trim()||null,event:ev(),taken_on:$("day").value||new Date(f.lastModified).toLocaleDateString("en-CA"),bytes:full.size})}).then(r=>{if(!r.ok)throw 0}));
-    done++;row.lastChild.textContent="Done";row.lastChild.className="ok";remember([path,!!th]);
-  }catch{failed++;row.lastChild.textContent="Failed";row.lastChild.className="bad"}
-  sum();
+      body:JSON.stringify({path:j.path,uploader:$("who").value.trim()||null,note:$("note").value.trim()||null,event:ev(),taken_on:$("day").value||new Date(f.lastModified).toLocaleDateString("en-CA"),bytes:full.size})}).then(r=>{if(!r.ok)throw r.status}));
+    if(fp){SEEN.push(fp);await mark(fp)}
+    remember([j.path,!!th]);set(j,"done");
+  }catch(e){console.warn(f.name,e);set(j,"bad")}
+  finally{const i=claimed.indexOf(fp);if(i>=0)claimed.splice(i,1)}
 }
+async function run(){
+  if(running)return;running=true;$("go").disabled=$("retry").disabled=true;draw();
+  let awake;try{awake=await navigator.wakeLock.request("screen")}catch{}   // a locked phone stops uploads
+  try{await retry(loadSeen,3)}catch{}
+  named=null;
+  try{const c=await code(norm($("contact").value));if(c){let{next}=await lookup(c);named=()=>`${c}-${next++}.jpg`}}catch{}
+  const pass=async()=>{const q=jobs.filter(j=>j.state==="wait");
+    await Promise.all(Array.from({length:WORKERS},async()=>{for(let j;j=q.shift();)await up(j)}))};
+  // everything once, then two more automatic rounds for whatever failed
+  for(let round=0;;round++){
+    await pass();
+    const bad=jobs.filter(j=>j.state==="bad");
+    if(!bad.length||round===2)break;
+    await sleep(4000*(round+1));bad.forEach(j=>set(j,"wait"));
+  }
+  awake&&awake.release();running=false;$("go").disabled=$("retry").disabled=false;draw();
+}
+const again=(state,force)=>{jobs.filter(j=>j.state===state).forEach(j=>{if(force)j.force=true;set(j,"wait")});run()};
+$("retry").onclick=()=>again("bad");
+$("anyway").onclick=()=>again("skip",true);
 const ev=()=>($("ev").value==="__other"?$("evo").value.trim():$("ev").value)||null;
 $("ev").onchange=()=>{$("evo").hidden=$("ev").value!=="__other"};
 $("go").onclick=()=>$("pick").click();
-$("pick").onchange=async e=>{
+$("pick").onchange=e=>{
   const files=[...e.target.files];e.target.value="";if(!files.length)return;
-  total+=files.length;sum();$("go").textContent="Add more photos";
-  const q=files.map(f=>{const li=document.createElement("li");li.innerHTML="<span></span><span>Uploading…</span>";li.firstChild.textContent=f.name;$("list").prepend(li);return[f,li]});
-  let named=null;
-  try{const c=await code(norm($("contact").value));if(c){let{next}=await lookup(c);named=()=>`${c}-${next++}.jpg`}}catch{}
-  let awake;try{awake=await navigator.wakeLock.request("screen")}catch{}   // a locked phone stops uploads
-  const worker=async()=>{for(let t;t=q.shift();)await up(...t,named)};
-  await Promise.all(Array.from({length:WORKERS},worker));
-  awake&&awake.release();
+  $("go").textContent="Add more photos";
+  for(const f of files){const el=document.createElement("div");el.role="img";$("mosaic").appendChild(el);const j={f,el};jobs.push(j);set(j,"wait")}
+  run();
 };
+addEventListener("beforeunload",e=>{if(running)e.preventDefault()});
 </script>
 </body>
 </html>
