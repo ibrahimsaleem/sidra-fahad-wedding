@@ -14,6 +14,6 @@ const PICKS={"Group photos (day)":["9d573470"],"Night with friends":["a342a3ab"]
 // The featured magazine: best portraits, cover first.
 const STORY=["04996294","368be227","d3ef9669","cf6ef1b1","929d9140","ac48c97a","1c613e05","1546a9fb","ad4541a9","0340aae3","2aeeff69","629a2cfb","93281102","78f04a7d","16354862","841f872e"];
 // Test uploads and other pictures that should not be shown (they stay in storage).
-const HIDDEN=[];
+const HIDDEN=["fe13e235", "9425030b"];
 const rank=n=>{const i=ORDER.indexOf(n);return i<0?ORDER.length:i};
 const place=list=>{for(let i=list.length;i--;)if(HIDDEN.includes(String(list[i].id).slice(0,8)))list.splice(i,1);list.forEach(p=>{const id=String(p.id).slice(0,8);for(const n in SCENES)if(SCENES[n].ids.includes(id))p.album=n});list.sort((a,b)=>rank(a.album)-rank(b.album))};
